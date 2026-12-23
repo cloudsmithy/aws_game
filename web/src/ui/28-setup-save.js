@@ -456,7 +456,28 @@ window.addEventListener('error', e => reportErr(e.error || e.message));
 window.addEventListener('unhandledrejection', e => reportErr(e.reason));
 
 // （从 core/43-boot.js 挪来：开局页的设置摘要；启动文件不该被别的文件引用）
+// 难度：六格棋盘，图标和色条在这里画；下面一段写选中的模式怎么玩、这局有哪些功能，没有的写清勾哪个 DLC 能加上
+const MODE_ART = { party: ['reinvent', '#8c4fff'], basic: ['s3', '#7aa116'], std: ['ec2', '#ed7100'], full: ['wat', '#e7157b'], study: ['training', '#c925d1'], hell: ['guardduty', '#dd344c'] };
+let MODE_SAY = __rv(() => ({
+  party: _t(5773, "图个热闹选这个。20 个常用服务，剩下的格子全是盲盒，卡一张接一张，10 轮就散场。"),
+  basic: _t(5774, "第一次玩从这里开始。买服务、收过路费、按圈交运行费，别的先不用管。"),
+  std: _t(5783, "拿不准就选它。被 Health 事件打中会背上技术债，每季度还出一次财报；头两轮有保护，不会一上来就被收垮。"),
+  full: _t(5776, "玩熟了再来。每回合多一次主动行动，保留卡和标记也能摆上桌谈交易。"),
+  study: _t(5777, "备考用。标准局的规则，买服务、付过路费先过一道题，答错的进错题本，打多少轮都行。"),
+  hell: _t(5778, "想清楚再点。DLC 全开，卡牌翻倍，题躲不掉，过起点只给 $150，还没有新手保护。"),
+}), v => { MODE_SAY = v; }, () => MODE_SAY);
+function renderMode() {
+  const on = document.querySelector('input[name=diff]:checked'), box = $('#modeInfo'); if (!on || !box) return;
+  document.querySelectorAll('.mo').forEach(l => { const [k, c] = MODE_ART[l.querySelector('input').value]; if (!l.querySelector('img')) { l.style.setProperty('--mc', c); l.insertAdjacentHTML('afterbegin', awsImg(k)); } });
+  const v = on.value, big = v === 'full' || v === 'hell', dlc = k => v === 'hell' || !!(document.querySelector(`#dlcTiles input[value=${k}]`) || {}).checked;
+  const need = k => _tf(5779, "（勾 DLC「{$0}」就有）", DLC[k].n);
+  const f = [[_t(3755, "技术债"), v !== 'party' && v !== 'basic'], [_t(4051, "主动行动"), big], ['Savings Plans / RI', big || dlc('finops'), need('finops')], [_t(5780, "部署点数和技能"), dlc('speed'), need('speed')]];
+  const line = (h, l) => l.length ? `<p class="mf">${h}${l.join(_t(349, "、"))}</p>` : '';
+  const html = `<p>${MODE_SAY[v]}</p>${line(_t(5781, "这局有："), f.filter(x => x[1]).map(x => x[0]))}${line(_t(5782, "这局没有："), f.filter(x => !x[1]).map(x => x[0] + (x[2] || '')))}`;
+  if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }   // 没变就不重写，读屏不会重复念
+}
 export function setupSum() {
+  renderMode();
   if (typeof dlcCounts === 'function' && $('#dlcTabs')) dlcCounts();
   const rsOn = !!(document.querySelector('#dlcTiles input[value=reseller]') || {}).checked;
   document.querySelectorAll('.rsopt').forEach(e => { e.hidden = !rsOn; });

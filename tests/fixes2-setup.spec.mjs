@@ -97,3 +97,16 @@ test('地狱模式锁住的 DLC 格子：切换语言重画后还显示锁', asy
   const after = await page.evaluate(() => { switchLang('en'); return [...document.querySelectorAll('#dlcTiles input:disabled')].map(x => [x.value, x.parentElement.classList.contains('lock')]); });
   expect(after).toEqual(before);
 });
+
+test('难度：选中哪格就写哪格的说明，勾 DLC 后「这局没有」跟着变；封面版本号点得开', async ({ page }) => {
+  await page.goto('/');
+  const info = page.locator('#modeInfo');
+  await expect(info).toContainText('这局没有：主动行动');
+  await expect(info).toContainText('（勾 DLC「FinOps 账单大战」就有）');
+  await page.evaluate(() => document.querySelector('#dlcTiles input[value=finops]').click());
+  await expect(info).toContainText('这局有：技术债、Savings Plans / RI');
+  await page.locator('.mo', { hasText: '地狱模式' }).click();
+  await expect(info).not.toContainText('这局没有');
+  await page.locator('.cr-ver').click();
+  await expect(page.locator('.ver')).toContainText('第二十五轮');
+});

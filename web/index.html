@@ -2970,11 +2970,6 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .hero .stats div{flex:none;padding:0;border:0}
 .hero .stats b{display:inline;margin-right:4px;font:inherit;font-size:15px;font-weight:700;color:#fff}
 .hero .stats span{font-size:14px;color:#a9b5c3}
-.hero .diag{padding:0;border:0;background:none}
-.hero .diag>.gt{position:static;margin-bottom:16px;padding:0;border:0;background:none;font-size:13px}
-.hero .diag>.gt img.awsi{display:none}
-.hero .link{animation:none;background:rgba(255,255,255,.35);height:1px}
-.hero .cat,.hero .cat.wild{border:0;padding:2px 0}
 .hero .credit .cr-letter{border-radius:2px;background:none}
 .hero .credit .cr-k{letter-spacing:0}
 .setup-box{border-radius:4px;box-shadow:none}
@@ -3009,6 +3004,26 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .dlcsec>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #dlcAll{min-width:20px;padding:0 6px;border-radius:10px;background:#ec7211;color:#16191f;font-size:12px;line-height:20px;text-align:center}
 #dlcAll[hidden]{display:none}
+/* 色组表：五列放得下「应用集成」四个字 */
+.hero .cats{column-gap:8px}
+.hero .cat{gap:5px;padding:7px 4px}
+/* 难度：一排棋盘格，选中的那格下面写它怎么玩 */
+.modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--control-border);background:var(--surface)}
+.mo{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 18px;cursor:pointer;text-align:center}
+.mo+.mo{border-left:1px solid var(--line)}
+.mo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--mc)}
+.mo input{position:absolute;opacity:0;pointer-events:none}
+.mo img.awsi{width:34px;height:34px}
+.mo b{font-size:14px;line-height:1.3}
+.mo:hover{background:var(--surface-soft)}
+.mo:has(>input:checked){background:var(--info-bg);box-shadow:inset 0 0 0 2px var(--blue)}
+.mo:has(>input:focus-visible){outline:2px solid var(--focus);outline-offset:2px;z-index:1}
+.modeinfo{padding:12px 2px 0;font-size:14px;line-height:1.6}
+.modeinfo p{margin:0}
+.modeinfo .mf{margin-top:4px;font-size:13px;color:var(--mut)}
+@media (max-width:560px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.mo:nth-child(4){border-left:0}.mo:nth-child(n+4){border-top:1px solid var(--line)}}
+/* 封面上的版本号 */
+.hero .cr-ver{padding:0;border:0;background:none;min-height:0;color:#ffb266;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 /* 提示框左边的彩色竖条只留给警告；其余靠底色和间距区分 */
 .qbox,.lastcard,.doc .credit,.svc-intro,.mpnetsum,.hatag,.gdisc,.gacat h5,.gac-bonus,.gwild,#side .ptrap,#sqpop .sp-trap{border-left-width:0}
 .gacat h5,#side .ptrap,#sqpop .sp-trap{padding-left:0}
@@ -3057,14 +3072,15 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
     </div>
     <div class="sec">
       <h5 class="h5sw">难度<span class="h5ctl"><label class="switch hsw" title="付过路费、买服务时先答一道亚马逊云科技的题，答对就打折；难度选「学习模式」会自动打开"><input type="checkbox" id="learn"><span class="tg"></span><b>边玩边答题</b></label><label class="mulrow hmul" title="Health 卡和 re:Invent 卡上的金额（领钱、罚款）都乘这个倍率；每轮随机是每一轮在 0.5–2 倍之间换一次"><b>卡牌倍率</b><select id="cmul" aria-label="卡牌倍率"><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="rand">每轮随机</option></select></label></span></h5>
-      <div class="tiles">
-        <label title="只留 20 个常用服务，其余变成盲盒格；经过起点、掷出对子都送卡；没有技术债和下线；默认 10 轮" class="tile mode"><input type="radio" name="diff" value="party"><b>娱乐模式</b><span>20 个常用服务，其余是盲盒格；默认 10 轮，节奏最快</span></label>
-        <label title="基础规则、卖回亚马逊云科技、运行费与请求费、维护窗口与复盘、Spot 购买" class="tile"><input type="radio" name="diff" value="basic"><b>入门局</b><span>只有基础规则：买服务、收过路费、运行费、维护窗口</span></label>
-        <label title="再加升级附加费、技术债、新账户保护期（前 2 轮过路费最多 $50）、季度财报、旧版本停止支持" class="tile"><input type="radio" name="diff" value="std" checked><b>标准局</b><span>再加技术债、新账户保护期、季度财报</span></label>
-        <label title="再加主动行动、完整交易、Savings Plans / RI" class="tile"><input type="radio" name="diff" value="full"><b>完整局</b><span>再加主动行动、完整交易、Savings Plans / RI</span></label>
-        <label title="标准局规则 + 必答题、错题本；没勾题库 DLC 时自动用云从业者题库；不限轮数" class="tile mode"><input type="radio" name="diff" value="study"><b>学习模式</b><span>标准局 + 必答题、错题本，不限轮数</span></label>
-        <label class="tile mode" title="完整局规则，4 个玩法 DLC、高速部署和全部题库都开，必须边玩边答题，卡牌 ×2；过路费每 5 轮 +1.5 倍、卡牌金额跟着全额涨，答对只减 30% 过路费；没有新账户保护期，起点只领 $150，卖回亚马逊云科技只有 6 折；Well-Architected 每条 2 分且共 18 分；每个角色多一条地狱限制"><input type="radio" name="diff" value="hell"><b>地狱模式</b><span>完整局 + 全部 DLC，必答题，卡牌 ×2</span></label>
+      <div class="modes" role="radiogroup" aria-label="难度">
+        <label title="只留 20 个常用服务，其余变成盲盒格；经过起点、掷出对子都送卡；没有技术债和下线；默认 10 轮" class="mo"><input type="radio" name="diff" value="party"><b>娱乐模式</b></label>
+        <label title="基础规则、卖回亚马逊云科技、运行费与请求费、维护窗口与复盘、Spot 购买" class="mo"><input type="radio" name="diff" value="basic"><b>入门局</b></label>
+        <label title="再加升级附加费、技术债、新账户保护期（前 2 轮过路费最多 $50）、季度财报、旧版本停止支持" class="mo"><input type="radio" name="diff" value="std" checked><b>标准局</b></label>
+        <label title="再加主动行动、完整交易、Savings Plans / RI" class="mo"><input type="radio" name="diff" value="full"><b>完整局</b></label>
+        <label title="标准局规则 + 必答题、错题本；没勾题库 DLC 时自动用云从业者题库；不限轮数" class="mo"><input type="radio" name="diff" value="study"><b>学习模式</b></label>
+        <label class="mo" title="完整局规则，4 个玩法 DLC、高速部署和全部题库都开，必须边玩边答题，卡牌 ×2；过路费每 5 轮 +1.5 倍、卡牌金额跟着全额涨，答对只减 30% 过路费；没有新账户保护期，起点只领 $150，卖回亚马逊云科技只有 6 折；Well-Architected 每条 2 分且共 18 分；每个角色多一条地狱限制"><input type="radio" name="diff" value="hell"><b>地狱模式</b></label>
       </div>
+      <div class="modeinfo" id="modeInfo" aria-live="polite"></div>
     </div>
     <div class="sec">
       <h5>胜利条件<span class="muted" title="经典胜利（只剩一个人没破产）一直生效；不勾轮数上限也最多打 50 轮，打满按估值排名（学习模式不限轮数）">可以多选，谁先达成谁赢；只剩一人没破产也直接赢</span></h5>

@@ -47,7 +47,8 @@ export async function connectRTC(host, client, hello) {
 }
 
 // re:Invent 牌堆、弃牌堆和 Health 牌堆里是哪几张房主不发（远端收到同样张数的 0，见 net/40c-sync.js 的 stateFor）：两边都只比张数
-export const state = page => page.evaluate(() => JSON.parse(JSON.stringify({ ...S, diceQ: undefined, rei: S.rei && S.rei.map(() => 0), reiDisc: S.reiDisc && S.reiDisc.map(() => 0), inc: S.inc && S.inc.map(() => 0) })));
+export const state = page => page.evaluate(() => S && JSON.parse(JSON.stringify({ ...S, diceQ: undefined, rei: S.rei && S.rei.map(() => 0), reiDisc: S.reiDisc && S.reiDisc.map(() => 0), inc: S.inc && S.inc.map(() => 0) })));
+// 远端还没收到第一份状态时 S 是 null：返回 null 让 poll 接着等，不报错
 export async function sameState(host, clients) {
   const expected = await state(host);
   for (const client of clients) await expect.poll(() => state(client)).toEqual(expected);

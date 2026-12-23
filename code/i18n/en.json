@@ -5797,5 +5797,17 @@
  "抽题问他": "Ask a question",
  "{$0} 来 Office Hours 提问：{$1} 答对收 ${$2}，答错付 ${$3}": "{$0} has a question at Office Hours: {$1} earns ${$2} if right, pays ${$3} if wrong",
  "<p>其他玩家都是电脑，你的坑不用讲，直接选一个最惨的。得票最多的人从亚马逊云科技领 ${$0} 和 1 个运维类复盘标记，平票的都领。</p>": "<p>All other players are computers, so you don't need to tell a story. Just pick the worst one. Whoever gets the most votes receives ${$0} from Amazon Web Services and 1 operations postmortem token; ties all receive it.</p>",
- "{$0} 画「{$1}」：答对这道题就算讲清楚了": "{$0} draws \"{$1}\": answer this question correctly and it counts as explained"
+ "{$0} 画「{$1}」：答对这道题就算讲清楚了": "{$0} draws \"{$1}\": answer this question correctly and it counts as explained",
+ "第二十五轮": "Round 25",
+ "电脑更主动、不用对着电脑讲、开局页和交易窗重做": "More active computer players, no more talking to them, redesigned start screen and trade window",
+ "图个热闹选这个。20 个常用服务，剩下的格子全是盲盒，卡一张接一张，10 轮就散场。": "Pick this for a quick laugh. 20 common services, every other space is a blind box, cards keep coming, and it's over in 10 rounds.",
+ "第一次玩从这里开始。买服务、收过路费、按圈交运行费，别的先不用管。": "Start here if it's your first time. Buy services, collect tolls, pay running costs each lap, and ignore the rest for now.",
+ "玩熟了再来。每回合多一次主动行动，保留卡和标记也能摆上桌谈交易。": "For when you know the game. You get one extra active action per turn, and keep cards and tokens can go on the trading table.",
+ "备考用。标准局的规则，买服务、付过路费先过一道题，答错的进错题本，打多少轮都行。": "For exam prep. Standard rules, with a question before you buy a service or pay a toll. Wrong answers go into your mistake book, and there's no round limit.",
+ "想清楚再点。DLC 全开，卡牌翻倍，题躲不掉，过起点只给 $150，还没有新手保护。": "Think before you click. Every gameplay DLC is on, cards are doubled, questions can't be skipped, passing start pays only $150, and there's no new-player protection.",
+ "（勾 DLC「{$0}」就有）": " (turn on the “{$0}” DLC to get it)",
+ "部署点数和技能": "Deployment points and skills",
+ "这局有：": "This game has: ",
+ "这局没有：": "Not in this game: ",
+ "拿不准就选它。被 Health 事件打中会背上技术债，每季度还出一次财报；头两轮有保护，不会一上来就被收垮。": "Not sure? Pick this. Getting hit by a Health event leaves you with tech debt, and there's an earnings report every quarter. You're protected for the first two rounds, so nobody gets wiped out right away."
 }

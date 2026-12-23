@@ -197,8 +197,8 @@ function vimHelp() {
   ask({ local: true, cancelable: true, view: true, cls: 'verbox cmds', title: _t(4936, "命令"), html: `<div class="ver"><p class="ver-tip">${_t(4937, "不在输入框里时按 <code>:</code> 打开命令行，输完回车；Tab 补全，↑ ↓ 翻之前输过的命令，Esc 取消。")}</p><div class="ver-term"><div class="ver-cmd"><span>$</span>:help</div><dl class="cmdl">${rows}</dl></div></div>`, buttons: [{ label: _t(2478, "知道了"), value: true, cls: 'pri' }] });
 }
 // 版本号：v1.<第几轮>.<第几次提交>，见 tests/version.mjs（npm run version:stamp）
-const verNo = (V = GAME_VERSION) => `v${V.major || 1}.${V.round}${V.commits ? '.' + V.commits : ''}`;
-function showVersion() {
+export const verNo = (V = GAME_VERSION) => `v${V.major || 1}.${V.round}${V.commits ? '.' + V.commits : ''}`;
+export function showVersion() {
   const V = GAME_VERSION, nSvc = SQ.filter(x => x.t === 'prop').length, nCard = INC.length - 1 + REI.length - 1, nQ = Object.values(QUIZ).flat().length + Object.values(QBANK).reduce((t, b) => t + b.qs.length, 0);
   const ext = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const stats = [[N, _t(4938, "格棋盘")], [nSvc, _t(4939, "个服务")], [nCard, _t(4940, "张卡牌")], [COMBOS.length, _t(4941, "个有效架构")], [nQ, _t(4942, "道题")]];
