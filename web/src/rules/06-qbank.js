@@ -47,7 +47,7 @@ export function wbMark(id, ok, local) {
   wbSave(w); return w;
 }
 // 出题时看谁的错题本：电脑没有；联机的远端玩家用他加入时带来、房主这边跟着改的副本；本机的人用浏览器里那本
-const wbOf = who => isAI(who) ? {} : MP.isRemote(who) ? MP.seats[who].wb || {} : wbLoad();
+const wbOf = who => isAI(who) ? {} : MP.role === 'host' && MP.isRemote(who) ? MP.seats[who].wb || {} : wbLoad();
 // 出一道题：错题本里能出的题有 30% 优先出；开了认证题库 DLC 时 70% 从题库里出
 export function pickQuestion(g) {
   const banks = Object.keys(QBANK).filter(k => dlcOn('q' + k) && QBANK[k].qs.length);

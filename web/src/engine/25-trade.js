@@ -1,14 +1,14 @@
 import { _t, _tf } from '../core/01-i18n-runtime.js';
-import { unesc } from '../core/02-util.js';
+import { SIM, SIM_AI, awsImg, unesc } from '../core/02-util.js';
 import { UI } from '../core/02b-ui-port.js';
-import { GRP, SQ } from '../rules/03-services.js';
-import { CARDN, CATS } from '../rules/04-roles-combos-cards.js';
+import { GRP, N, SQ } from '../rules/03-services.js';
+import { CARDN, CATS, COMBOS, cAll, comboOpen, slotOpen } from '../rules/04-roles-combos-cards.js';
 import { dlcOn } from '../rules/05-dlc.js';
 import { askQuestion, pickQuestion, qPoolS } from '../rules/06-qbank.js';
-import { F, P, S, cur, inPlay, log, nm, ownedBy, ownsGroup, sqn } from './07-state.js';
+import { F, P, S, active, comboMiss, combosBrokenBy, cur, inPlay, log, nm, ownedBy, ownsGroup, sqn } from './07-state.js';
 import { pay } from './08-money.js';
 import { RI_OK, RI_PLANS, SP_PLANS, commitsOf, riActive, runAfterRI, runCost, spActive, spScope } from './08c-costs.js';
-import { buyPaid, capPaidSum, handOver, sellValue, turnKey, upPaidSum } from './09-rent.js';
+import { baseRent, buyPaid, capPaidSum, handOver, sellValue, turnKey, upPaidSum } from './09-rent.js';
 import { uiAction } from './14-turn.js';
 import { aiName } from './17-health.js';
 import { ST } from './26b-retro.js';
@@ -40,10 +40,11 @@ export async function quizAll() {
   }
   log(_tf(3571, "{$0} 考全场：{$1} 人里 {$2} 人答对、{$3} 人答错，合计{$4} ${$5}", nm(p), foes.length, lose, win, win * CHA_WIN - lose * CHA_COST >= 0 ? _t(2545, "赚") : _t(2560, "亏"), Math.abs(win * CHA_WIN - lose * CHA_COST)));
 }
-export async function quizChallenge() {
+// to：电脑出题时直接指定考谁
+export async function quizChallenge(to) {
   const p = cur(); if (!canChallenge(p)) return void UI.toast(!p ? '' : p.chTurn === turnKey() ? _t(3566, "这回合已经出过题了") : p.chUsed ? _t(3572, "考一个人每局只能用一次，已经用过了") : _tf(2981, "现金不够 ${$0}", CH_COST));
   const others = S.players.filter(o => inPlay(o) && o.id !== p.id);
-  const t = others.length === 1 ? others[0] : await pickPartner(_tf(3573, "出题考谁？（花 ${$0}：答对他拿走这 ${$1}，答错他赔你 ${$2}）", CH_COST, CH_COST, CH_WIN));
+  const t = to || (others.length === 1 ? others[0] : await pickPartner(_tf(3573, "出题考谁？（花 ${$0}：答对他拿走这 ${$1}，答错他赔你 ${$2}）", CH_COST, CH_COST, CH_WIN)));
   if (!t) return;
   p.chTurn = turnKey(); p.chUsed = true;
   const x = pickQuestion(qPoolS(SQ[t.pos]));
@@ -73,7 +74,7 @@ export async function trade(pre) {
   const full = F.full();
   const side = (q, x) => {
     const inps = [{ type: 'header', label: _tf(3577, "{$0} 交出", q.name) }];
-    ownedBy(q).forEach(i => { const pr = S.props[i]; inps.push({ id: `${x}p${i}`, type: 'checkbox', label: `${SQ[i].n}${pr.level || pr.cap ? _t(3578, "（有升级或容量，要先去掉）") : ''}`, disabled: pr.level > 0 || pr.cap > 0, value: x === 'b' && pre && pre.want === i && !pr.level && !pr.cap }); });
+    ownedBy(q).forEach(i => { const pr = S.props[i]; inps.push({ id: `${x}p${i}`, type: 'checkbox', label: `${awsImg(SQ[i].icon)}<span>${SQ[i].n}${pr.level || pr.cap ? `<small>${_t(3578, "（有升级或容量，要先去掉）")}</small>` : ''}</span>`, disabled: pr.level > 0 || pr.cap > 0, value: x === 'b' && pre && pre.want === i && !pr.level && !pr.cap }); });
     inps.push({ id: x + 'cash', type: 'number', label: _tf(3579, "现金 $（最多 {$0}）", Math.max(q.cash, 0)), min: 0, max: Math.max(q.cash, 0), step: 10, value: 0 });
     if (full) {
       q.cards.forEach((c, k) => { if (!c.used) inps.push({ id: `${x}c${k}`, type: 'checkbox', label: _tf(3580, "保留卡：{$0}", CARDN[c.id]) }); });
@@ -82,7 +83,7 @@ export async function trade(pre) {
     }
     return inps;
   };
-  const r = await UI.modal({ title: _tf(3583, "{$0} 和 {$1} 交易", a.name, b.name), cls: 'wide', html: _tf(3585, "<p class=\"muted\">勾选双方各自交出去的东西。{$0}技术债不能转让。</p>", full ? '' : _t(3584, "入门局、标准局只能交易服务和现金。")), inputs: [...side(a, 'a'), ...side(b, 'b')], buttons: [{ label: _t(3586, "提交给对方确认"), value: 'ok', cls: 'pri' }, { label: _t(2465, "取消"), value: 'x' }] });
+  const r = await UI.modal({ title: _tf(3583, "{$0} 和 {$1} 交易", a.name, b.name), cls: 'wide trd', html: _tf(3585, "<p class=\"muted\">勾选双方各自交出去的东西。{$0}技术债不能转让。</p>", full ? '' : _t(3584, "入门局、标准局只能交易服务和现金。")), inputs: [...side(a, 'a'), ...side(b, 'b')], buttons: [{ label: _t(3586, "提交给对方确认"), value: 'ok', cls: 'pri' }, { label: _t(2465, "取消"), value: 'x' }] });
   if (r.v !== 'ok') return;
   const pick = (q, x) => ({
     props: ownedBy(q).filter(i => r.inp[`${x}p${i}`] && S.props[i].level === 0 && !S.props[i].cap),
@@ -94,12 +95,19 @@ export async function trade(pre) {
   const A = pick(a, 'a'), B = pick(b, 'b');
   const empty = X => !X.props.length && !X.cash && !X.cards.length && !X.coe.length && !X.drill.length;
   if (empty(A) || empty(B)) { if (!(empty(A) && empty(B))) await UI.info(_t(3587, "交易不成立"), _t(3588, "<p>交易双方都要拿出东西来，不能单方面白送。</p>")); return; }
+  await propose(a, b, A, B);
+}
+// 模拟里没有 cfg.ai，全部座位都按电脑算
+const auto = q => isAI(q.id) || (SIM && SIM_AI);
+// 双方要交出的东西定好了：问对方同不同意，同意就过户。真人点「交易」和电脑主动提（aiOffer）都走这里，返回成没成
+async function propose(a, b, A, B) {
   const desc = (q, X) => { const parts = X.props.map(i => SQ[i].n); if (X.cash) parts.push(`$${X.cash}`); X.cards.forEach(k => parts.push(CARDN[q.cards[k].id])); if (X.coe.length) parts.push(_tf(3589, "复盘标记 ×{$0}", X.coe.length)); if (X.drill.length) parts.push(_tf(2632, "演练标记 ×{$0}", X.drill.length)); return parts.join(_t(349, "、")) || _t(3590, "（什么都不给）"); };
   const summary = _tf(3591, "<p>{$0} 交出：{$1}</p><p>{$2} 交出：{$3}</p>", nm(a), desc(a, A), nm(b), desc(b, B));
-  const ok = isAI(b.id) ? aiTradeOk(a, b, A, B) : await UI.ask({ who: b.id, title: _tf(3592, "{$0} 同意这笔交易吗？", b.name), html: summary, buttons: [{ label: _t(3188, "同意"), value: true, cls: 'pri' }, { label: _t(3189, "拒绝"), value: false }] });
+  const ok = auto(b) ? aiTradeOk(a, b, A, B) : await UI.ask({ who: b.id, title: _tf(3592, "{$0} 同意这笔交易吗？", b.name), html: summary, buttons: [{ label: _t(3188, "同意"), value: true, cls: 'pri' }, { label: _t(3189, "拒绝"), value: false }] });
   // 远端发起的交易：电脑同不同意给发起的人看（掉线了就留在房主这边）。toast 写的是 textContent，名字是转义过的，先还原
-  if (isAI(b.id)) { const msg = unesc(`${aiName(b)} ${ok ? _t(3593, "同意了这笔交易") : _t(3594, "觉得不划算，拒绝了")}`); if (MP.isRemote(a.id) && MP.seats[a.id].online) MP.send(MP.seats[a.id].conn, { t: 'toast', msg }); else UI.toast(msg); }
-  if (!ok) { log(_tf(3595, "{$0} 拒绝了 {$1} 的交易", nm(b), nm(a))); return; }
+  // 电脑和电脑之间的交易不弹提示，看日志就行
+  if (isAI(b.id) && !auto(a)) { const msg = unesc(`${aiName(b)} ${ok ? _t(3593, "同意了这笔交易") : _t(3594, "觉得不划算，拒绝了")}`); if (MP.isRemote(a.id) && MP.seats[a.id].online) MP.send(MP.seats[a.id].conn, { t: 'toast', msg }); else UI.toast(msg); }
+  if (!ok) { log(_tf(3595, "{$0} 拒绝了 {$1} 的交易", nm(b), nm(a))); return false; }
   const move = (from, to, X) => {
     X.props.forEach(i => handOver(from, i, to));
     if (X.cash) pay(from, to, X.cash);
@@ -107,17 +115,53 @@ export async function trade(pre) {
   };
   move(a, b, A); move(b, a, B);
   log(_tf(3596, "🤝 交易达成：{$0}", summary.replace(/<\/?p>/g, ' ')));
+  return true;
 }
 // 电脑接不接交易：收到的要比交出去的值钱两成以上，交易后现金不低于 $250；
 // 交出去的服务会让对方集齐整组、或者拆掉电脑自己集齐的整组，都按 3 倍算（等于基本不卖）
+// 一块服务值多少：买价（技能、Marketplace 联合销售白拿的 buyPaid 是 0，按原价算；Spot 按出价）加上升级、容量实付，至少是卖回价
+const worth = i => { const pr = S.props[i]; return Math.max(sellValue(i), (pr.spot && pr.spotPaid ? pr.spotPaid : Math.max(buyPaid(i), SQ[i].p)) + upPaidSum(i) + capPaidSum(i)); };
+const completes = (to, i, gets) => GRP(SQ[i].g).every(k => k === i || S.props[k].owner === to.id || gets.includes(k));
+const giveWorth = (a, b, i, gets) => worth(i) * (completes(a, i, gets) || ownsGroup(b, SQ[i].g) ? 3 : 1);
 function aiTradeOk(a, b, A, B) {
   const card = X => (X.cards.length + X.coe.length + X.drill.length) * 80;
-  const completes = (to, i, gets) => GRP(SQ[i].g).every(k => k === i || S.props[k].owner === to.id || gets.includes(k));
-  // 一块服务值多少：买价（技能、Marketplace 联合销售白拿的 buyPaid 是 0，按原价算；Spot 按出价）加上升级、容量实付，至少是卖回价
-  const worth = i => { const pr = S.props[i]; return Math.max(sellValue(i), (pr.spot && pr.spotPaid ? pr.spotPaid : Math.max(buyPaid(i), SQ[i].p)) + upPaidSum(i) + capPaidSum(i)); };
-  const give = B.cash + card(B) + B.props.reduce((t, i) => t + worth(i) * (completes(a, i, B.props) || ownsGroup(b, SQ[i].g) ? 3 : 1), 0);
+  const give = B.cash + card(B) + B.props.reduce((t, i) => t + giveWorth(a, b, i, B.props), 0);
   const get = A.cash + card(A) + A.props.reduce((t, i) => t + worth(i) * (completes(b, i, A.props) ? 1.5 : 1), 0);
   return get >= give * 1.2 && b.cash - B.cash + A.cash >= 250;
+}
+// 电脑主动提交易：自己某个架构只差一环、那一环在别人手里，就出现金买。
+// 出价是电脑卖家刚好肯卖的价（worth 的 1.2 倍，会拆整组、送整组的 3 倍），真人卖家也按这个价出；超过自己能多收的过路费就不提。
+// 不打扰人：每回合最多提一次，同一块 5 轮内不再问，同一位真人 2 轮内只被问一次；会拆散对方架构的不提
+const OFFER_AGAIN = 5, OFFER_HUMAN = 2;
+export async function aiOffer(p, keep) {
+  if (p.reseller) return false;
+  const asked = S.aiAsk = S.aiAsk || {}, wait = (k, n) => asked[k] != null && S.round - asked[k] < n;
+  const left = S.cfg.roundLimit ? Math.min(12, S.cfg.roundLimit - S.round) : 12, foes = S.players.filter(q => inPlay(q) && q.id !== p.id).length;
+  const cands = [];
+  for (const c of COMBOS.filter(comboOpen)) {
+    const miss = comboMiss(p, c); if (miss.length !== 1) continue;
+    const mine = cAll(c).filter(i => active(p, i));
+    for (const i of slotOpen(miss[0])) {
+      const pr = S.props[i], b = pr.owner == null || pr.owner === p.id ? null : P(pr.owner);
+      if (!b || !inPlay(b) || b.reseller || b.jail !== null || pr.level || pr.cap || pr.spot || pr.impaired || pr.offline || pr.ddos != null || combosBrokenBy(b, i).length) continue;
+      if (MP.role === 'host' && MP.isRemote(b.id) && !MP.seats[b.id].online) continue;   // 掉线的人没法答
+      if (wait(`${b.id}:${i}`, OFFER_AGAIN) || (!auto(b) && wait(`h${b.id}`, OFFER_HUMAN))) continue;
+      const cash = Math.max(Math.ceil(giveWorth(p, b, i, [i]) * 1.2 / 10) * 10, 250 - b.cash);
+      // 凑成以后：别人落在 k 块里任一块都收整套，比各收各的每轮多收 (k − 1) × 整套 ÷ 48 格 × 对手数
+      const sum = [...mine, i].reduce((t, m) => t + baseRent(m, 7), 0), gain = sum * mine.length / N * foes * left;
+      if (p.cash - cash >= keep && cash <= worth(i) + gain) cands.push({ b, i, cash, net: worth(i) + gain - cash });
+    }
+  }
+  const x = cands.sort((m, n) => n.net - m.net)[0]; if (!x) return false;
+  asked[`${x.b.id}:${x.i}`] = S.round; if (!auto(x.b)) asked[`h${x.b.id}`] = S.round;
+  const none = { cards: [], coe: [], drill: [] };
+  return propose(p, x.b, { props: [], cash: x.cash, ...none }, { props: [x.i], cash: 0, ...none });
+}
+// 电脑出题考人：按对手这一局的答题正确率（没答过算一半）估，平均能赚才考，挑正确率最低的
+export async function aiChallenge(p) {
+  const est = o => { const t = ST(o); return ((t.quizOk || 0) + 1) / ((t.quizN || 0) + 2); };
+  const t = chFoes(p).filter(o => o.cash >= CH_WIN).sort((x, y) => est(x) - est(y))[0];
+  if (t && canChallenge(p) && CH_WIN - (CH_WIN + CH_COST) * est(t) > 0) await quizChallenge(t);
 }
 // Savings Plans / RI：跟亚马逊云科技承诺用量换折扣，期限按圈算（运行费每圈交一次）
 // 弹窗里哪几项能选、按钮灰不灰都从 edpOpts 算，改条件只改这一处。SP 两项都要「没签过 SP、计算类 + 数据库类有运行费」（3 年只算计算类，包含在里面）

@@ -77,3 +77,95 @@ test('电脑掷骰子前就破产：换到下一位，不卡住', async ({ page 
   });
   await expect.poll(() => page.evaluate(() => ({ cur: S.cur, alive: S.players[0].alive, phase: S.phase })), { timeout: 15_000 }).toEqual({ cur: 1, alive: false, phase: 'roll' });
 });
+
+// 0 号差一块就凑成架构，那一块在 1 号手里
+const oneShort = (page, ai) => page.evaluate(ai => {
+  S.cfg.ai = ai; S.phase = 'post';
+  const c = COMBOS.find(c => comboOpen(c) && c.ix.length >= 3 && c.ix.every(n => !Array.isArray(n)));
+  const [want, ...mine] = c.ix; mine.forEach(i => { S.props[i].owner = 0; }); S.props[want].owner = 1;
+  S.players.forEach(q => { q.chUsed = true; }); S.reiBought = true; S.players[0].cash = 6000;
+  return { id: c.id, want };
+}, ai);
+
+test('电脑差一块凑架构：出现金向别的电脑买下来', async ({ page }) => {
+  await start(page);
+  const { id, want } = await oneShort(page, [true, true, false]);
+  const r = await page.evaluate(async ({ id, want }) => { const c0 = S.players[1].cash; await aiActive(S.players[0]); return { owner: S.props[want].owner, combo: hasCombo(S.players[0], id), paid: S.players[1].cash - c0, phase: S.phase }; }, { id, want });
+  expect(r).toMatchObject({ owner: 0, combo: true, phase: 'post' });
+  expect(r.paid).toBeGreaterThan(0);
+});
+
+test('电脑向真人提交易：真人拒绝就不成交，2 轮内不再问同一个人', async ({ page }) => {
+  await start(page);
+  const { want } = await oneShort(page, [true, false, false]);
+  await page.evaluate(() => { window.__d = false; aiActive(S.players[0]).then(() => { window.__d = true; }); });
+  await expect(page.locator('#modal:not([hidden])')).toContainText('同意这笔交易吗');
+  await page.locator('#modal .btns button', { hasText: '拒绝' }).click();
+  await expect.poll(() => page.evaluate(() => window.__d)).toBe(true);
+  expect(await page.evaluate(i => S.props[i].owner, want)).toBe(1);
+  expect(await page.evaluate(() => aiOffer(S.players[0], 0))).toBe(false);
+  await expect(page.locator('#modal:not([hidden])')).toHaveCount(0);
+});
+
+test('电脑埋 Health 卡：钱够才埋，埋在对手前面、自己刚走过的格子', async ({ page }) => {
+  await start(page);
+  const r = await page.evaluate(async () => {
+    const p = S.players[0], k = OWNABLE.find(i => i > 8); S.cfg.ai = [true, false, false]; S.phase = 'busy';
+    p.pathTurn = turnKey(); p.path = [k]; S.players[1].pos = S.players[2].pos = k - 7;
+    p.cash = 300; await aiBury(p, 250); const poor = (S.traps || []).length;
+    p.cash = 5000; await aiBury(p, 250); await aiBury(p, 250);
+    return { poor, traps: S.traps.map(t => [t.by, t.sq]), k, paid: 5000 - p.cash };
+  });
+  expect(r.poor).toBe(0);
+  expect(r.traps).toEqual([[0, r.k]]);
+  expect(r.paid).toBeGreaterThan(0);
+});
+
+// ---- 要开口的卡：有一边是电脑就改成出题 ----
+const card = (page, kind, name, who, ai) => page.evaluate(([kind, name, who, ai]) => {
+  S.cfg.ai = ai; S.cur = who; S.phase = 'busy'; S.players.forEach(q => { q.cash = 3000; q.coe = []; });
+  const p = S.players[who], id = (kind === 'inc' ? INC : REI).findIndex(c => c && c.n === name); window.__d = false;
+  (kind === 'inc' ? incident(p, id) : drawReinvent(p, id, true)).then(() => { window.__d = true; });
+}, [kind, name, who, ai]);
+const modalText = page => page.evaluate(() => { const m = document.querySelector('#modal'); return m.hidden ? '' : m.innerText; });
+// 一路点到结算完，返回出现过的弹窗文字；碰到要选的窗按 choose 里的字点，没有就点第一个
+async function through(page, choose = []) {
+  const seen = [];
+  for (let k = 0; k < 120 && !await page.evaluate(() => window.__d); k++) {
+    const t = await modalText(page); if (t && seen.at(-1) !== t) seen.push(t);
+    await page.evaluate(ch => {
+      const m = document.querySelector('#modal'); if (m.hidden || isAI(+(m.querySelector('.box')?.dataset.who || S.cur))) return;
+      const b = [...m.querySelectorAll('.btns button:not(:disabled)')]; (b.find(x => ch.some(c => x.innerText.includes(c))) || b[0])?.click();
+    }, choose);
+    await page.waitForTimeout(150);
+  }
+  expect(await page.evaluate(() => window.__d)).toBe(true);
+  return seen.join('\n----\n');
+}
+
+for (const [kind, name] of [['inc', '安全审计没过'], ['inc', '凌晨 3 点被告警叫醒'], ['rei', 'Keynote 现场演示成功'], ['rei', 'Office Hours'], ['rei', '白板画架构'], ['rei', '技术分享会']])
+  for (const who of [0, 1])
+    test(`只有一个真人：${who ? '电脑' : '真人'}抽到「${name}」不用对着电脑讲`, async ({ page }) => {
+      await start(page);
+      await card(page, kind, name, who, [false, true, true]);
+      const seen = await through(page);
+      expect(seen).not.toMatch(/你是审计员|讲出来了吗|讲出来了大家点头|画完了|听 .+ 怎么答/);
+      if (name === 'Keynote 现场演示成功' && who) expect(seen).toMatch(/我们还没买服务|我们的系统跑在/);
+      else expect(seen).toMatch(/答对|答一道题/);
+    });
+
+test('踩坑大会：电脑讲的坑写在窗里；背锅没有真人投票就掷骰子', async ({ page }) => {
+  await start(page);
+  await card(page, 'rei', '踩坑大会', 0, [false, true, true]);
+  const seen = await through(page);
+  expect(seen).toContain('你的坑不用讲');
+  expect(seen.match(/（电脑）：/g).length).toBeGreaterThanOrEqual(2);
+  await card(page, 'inc', '这次事故谁背锅', 0, [false, true, true]);
+  expect(await through(page)).toContain('直接掷骰子');
+});
+
+test('都是真人时照旧开口讲、投票', async ({ page }) => {
+  await start(page);
+  await card(page, 'inc', '安全审计没过', 0, [false, false, false]);
+  expect(await through(page)).toContain('你是审计员');
+});

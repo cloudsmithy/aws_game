@@ -13,3 +13,8 @@ export async function quiz(g, why, { inline = false } = {}) {
   return inline ? r : ok;
 }
 
+// 指定座位答一道题（不能跳过），对错由游戏判。电脑也答：题目、它选的答案、对错都在窗里看得到
+export async function askSeat(t, g, why) {
+  const a0 = MP.actor; MP.actor = t.id;
+  try { const x = pickQuestion(g), ok = await askQuestion(x.q, x.id, why, { again: x.again, skip: false }), st = ST(t); st.quizN++; if (ok) st.quizOk++; return ok; } finally { MP.actor = a0; }
+}

@@ -5,7 +5,8 @@ import { BAL, IX, MAX_ROUNDS, SQ } from './03-services.js';
 import { askQuestion, pickQuestion, qPoolS } from './06-qbank.js';
 import { P, S, hasCombo, inPlay, log, nm, ownedBy } from '../engine/07-state.js';
 import { cardAmt, credit, pay } from '../engine/08-money.js';
-import { aiName, tableOK, vote } from '../engine/17-health.js';
+import { askSeat } from '../engine/12-quiz.js';
+import { aiName, canTalk, tableOK, vote } from '../engine/17-health.js';
 import { ST } from '../engine/26b-retro.js';
 import { isHell, isHidden, isParty } from './35-modes.js';
 import { isAI } from '../engine/36-ai.js';
@@ -146,15 +147,38 @@ export let INC = __rv(() => ([null,
   { n: _t(742, "这次事故谁背锅"), c: 'ops', e: _t(743, "开复盘会找背锅的：指一位其他玩家，说出他的服务怎么连累了你；其他人（不算你们俩）投票，过半同意他就交 $100 进奖池，不然你自己交 $100。只有两个人玩时掷骰子，4–6 甩锅成功"), im: _t(708, "无"), tip: _t(744, "好的事故复盘对事不对人（Blameless Postmortem）：找的是流程和系统的漏洞，不是找人背锅"), art: 'cloudwatch',
     run: async p => {
       const others = S.players.filter(o => inPlay(o) && o.id !== p.id); if (!others.length) return 'nopen';
-      const t = others.length === 1 ? others[0] : (isAI(p.id) || (SIM && SIM_AI)) ? others[rnd(others.length)] : P(+(await UI.ask({ who: p.id, cls: 'pick', title: _t(745, "这次事故甩给谁？"), html: _tf(746, "<p>指一位其他玩家，说清他的服务怎么连累了你。其他人投票，过半同意他就交 ${$0} 进奖池，不然你自己交。</p>", cardAmt(100)), buttons: others.map(o => ({ label: o.name, value: o.id })) })));
+      const t = others.length === 1 ? others[0] : (isAI(p.id) || (SIM && SIM_AI)) ? others[rnd(others.length)] : P(+(await UI.ask({ who: p.id, cls: 'pick', title: _t(745, "这次事故甩给谁？"), html: S.players.filter(o => inPlay(o) && !isAI(o.id)).length < 2 && others.length > 1 ? _tf(5755, "<p>指一位其他玩家。没有别的真人能听理由、投票，直接掷骰子：4–6 他交 ${$0} 进奖池，1–3 你自己交。</p>", cardAmt(100)) : _tf(746, "<p>指一位其他玩家，说清他的服务怎么连累了你。其他人投票，过半同意他就交 ${$0} 进奖池，不然你自己交。</p>", cardAmt(100)), buttons: others.map(o => ({ label: o.name, value: o.id })) })));
       const voters = others.filter(o => o.id !== t.id);
       let ok;
-      if (voters.length) { const y = await vote(voters, _tf(747, "{$0} 说 {$1} 该背锅，你同意吗？", p.name, t.name), _tf(748, "<p>{$0} 说这次事故是 {$1} 的服务连累的。听完理由，你同意吗？</p>", nm(p), nm(t)), _t(749, "同意，他背锅"), _t(750, "不同意"), 0.5); ok = y * 2 > voters.length; }
-      else { const d = 1 + rnd(6); ok = d >= 4; log(_tf(751, "🎲 只有两个人，{$0} 掷出 {$1}", nm(p), d)); }
+      if (voters.length && (SIM || voters.some(o => !isAI(o.id)))) { const y = await vote(voters, _tf(747, "{$0} 说 {$1} 该背锅，你同意吗？", p.name, t.name), (isAI(p.id) ? aiBlame(p, t) : '') + _tf(748, "<p>{$0} 说这次事故是 {$1} 的服务连累的。听完理由，你同意吗？</p>", nm(p), nm(t)), _t(749, "同意，他背锅"), _t(750, "不同意"), 0.5); ok = y * 2 > voters.length; }
+      else { const d = 1 + rnd(6); ok = d >= 4; log(voters.length ? _tf(5756, "🎲 没有真人能投票，{$0} 掷出 {$1}，4–6 甩锅成功", nm(p), d) : _tf(751, "🎲 只有两个人，{$0} 掷出 {$1}", nm(p), d)); }
       if (ok) { log(_tf(752, "🫵 {$0} 背锅，交 ${$1} 进奖池", nm(t), pay(t, 'pot', 100))); return 'nopen'; }
       log(_tf(753, "{$0} 甩锅没甩成，自己交 ${$1} 进奖池", nm(p), pay(p, 'pot', 100)));
     } },
 ]), v => { INC = v; }, () => INC);
+// 电脑甩锅时说的理由：点名对方最贵的一块服务
+function aiBlame(p, t) {
+  const i = ownedBy(t).filter(k => SQ[k].t === 'prop').sort((a, b) => SQ[b].p - SQ[a].p)[0];
+  return `<p class="qbox">${i === undefined ? _tf(5757, "{$0}：我也说不出是哪块服务，反正不是我的问题。", aiName(p)) : _tf(5758, "{$0}：是 {$1} 的 {$2} 先出的错，我的系统依赖它，跟着一起挂了。", aiName(p), t.name, SQ[i].n)}</p>`;
+}
+let AI_PITS = __rv(() => [
+  _t(5759, "测试环境的 NAT Gateway 忘了删，跑了三个月才在账单上看到"),
+  _t(5760, "S3 触发的 Lambda 又把结果写回同一个桶，自己触发自己，一晚上跑了几百万次"),
+  _t(5761, "删 CloudFormation 栈之前没看里面有什么，数据库跟着一起删了，还没有快照"),
+  _t(5762, "CloudWatch 日志组一直是永不过期，日志存储费涨得比 EC2 还高"),
+  _t(5763, "安全组图省事对 0.0.0.0/0 开了 22 端口，第二天就有人在扫"),
+  _t(5764, "RDS 只开了单 AZ，维护时数据库重启，网站跟着停了几分钟"),
+  _t(5765, "访问密钥写在代码里传上了公开仓库，几分钟就被人拿去开机器挖矿"),
+], v => { AI_PITS = v; }, () => AI_PITS);
+const aiPits = bots => { if (!bots.length) return ''; const k0 = rnd(AI_PITS.length); return `<ul>${bots.map((o, k) => `<li>${_tf(838, "{$0}：{$1}", `<b>${aiName(o)}</b>`, AI_PITS[(k0 + k) % AI_PITS.length])}</li>`).join('')}</ul>`; };
+// Office Hours 有一边是电脑：提问换成一道题，开 Office Hours 的人答，游戏判对错。提问的是真人时照旧可以不问
+async function officeQuiz(p, others) {
+  for (const o of others) {
+    if (!isAI(o.id) && !await UI.ask({ who: o.id, title: _tf(841, "{$0}：向 {$1} 请教一个问题", o.name, p.name), html: _tf(5766, "<p>从题库里抽一道题问 {$0}：答对了你付他 ${$1}，答错了他付你 ${$2}。</p>", nm(p), cardAmt(30), cardAmt(20)), buttons: [{ label: _t(5767, "抽题问他"), value: true, cls: 'pri' }, { label: _t(836, "不问"), value: false }] })) continue;
+    if (await askSeat(p, qPoolS(SQ[o.pos]), _tf(5768, "{$0} 来 Office Hours 提问：{$1} 答对收 ${$2}，答错付 ${$3}", o.name, p.name, cardAmt(30), cardAmt(20)))) log(_tf(843, "{$0} 答上了 {$1} 的问题，收咨询费 ${$2}", nm(p), nm(o), pay(o, p, 30)));
+    else log(_tf(844, "{$0} 没答上 {$1} 的问题，付他 ${$2}", nm(p), nm(o), pay(p, o, 20)));
+  }
+}
 export let REI = __rv(() => ([null,
   { n: _t(754, "拿到 Activate 创业扶持 Credits"), e: _t(755, "从亚马逊云科技领 $100；你每有一个生效的架构，再领 $50（最多再领 $200）"), tip: _t(756, "初创公司可以申请亚马逊云科技 Activate 抵扣额度，通过合作的孵化器、投资机构申请额度更高，具体以官网为准"), art: 'activate' },
   { n: _t(757, "买了 Enterprise Support"), keep: 'ES', e: _t(758, "保留：免费离开维护窗口，或抵消一张任意 Health 事件卡"), tip: _t(759, "Enterprise Support：指定技术客户经理（TAM），关键业务故障 15 分钟内响应，还含 Security Incident Response；2027 年起 Business 和 Enterprise On-Ramp 停用，改成 Business Support+ 和 Enterprise Support"), art: 'support' },
@@ -180,20 +204,22 @@ export let REI = __rv(() => ([null,
   { n: _t(817, "踩坑大会"), e: _t(818, "每位玩家（包括你）讲一个在云上踩过的坑，然后大家投票选最惨的那个（不能投自己）：得票最多的人从亚马逊云科技领 $100，再领 1 个运维类复盘标记；平票的都领"), tip: _t(819, "亚马逊云科技公开过它的复盘写法 COE（Correction of Error）：写清影响和时间线，用「5 个为什么」追到根因，再列改进项；只找原因，不找人背锅"), art: 'chime',
     run: async p => {
       const all = S.players.filter(o => o.alive), cnt = new Map(), bot = o => isAI(o.id) || (SIM && SIM_AI);
+      // 电脑也讲：每个电脑分到一个坑，写在窗里给真人判
+      const said = SIM ? '' : aiPits(all.filter(bot)), solo = !SIM && all.filter(o => !bot(o)).length < 2;
       let pre = null;
       if (tableOK(all)) {
         const hum = all.filter(o => !bot(o)), byAI = new Map(all.filter(bot).map(o => { const c = all.filter(x => x.id !== o.id); return [o.id, c[rnd(c.length)]]; }));
         // 下拉框默认「（没投）」，没填就点「投完了」那一行不算票（跟 Office Hours 默认「不问」一样）。
         // 以前默认投座位上的下一位，全是真人时连成一个环、全桌平票，人人领钱和标记；只有两个人时票是定的，直接选上
         // 下拉框默认「没投」：桌长没改就点「投完了」，这一票不算。以前默认填座位上的下一位，票首尾连成一圈，全桌平票、每人都领钱
-        const r = await UI.modal({ who: hum[0].id, title: _t(820, "踩坑大会：谁的坑最惨？"), html: _tf(822, "<p>每人先讲一个在云上踩过的坑（抽到这张卡的 {$0} 也讲），都讲完再投。不能投自己；得票最多的人从亚马逊云科技领 ${$1} 和 1 个运维类复盘标记，平票的都领。留着「（没投）」的那一行不算票。</p>{$2}", nm(p), cardAmt(100), byAI.size ? `<p class="muted">${[...byAI].map(([id, q]) => _tf(821, "{$0} 投给 {$1}", aiName(P(id)), q.name)).join(_t(408, "；"))}</p>` : ''),
+        const r = await UI.modal({ who: hum[0].id, title: _t(820, "踩坑大会：谁的坑最惨？"), html: said + _tf(822, "<p>每人先讲一个在云上踩过的坑（抽到这张卡的 {$0} 也讲），都讲完再投。不能投自己；得票最多的人从亚马逊云科技领 ${$1} 和 1 个运维类复盘标记，平票的都领。留着「（没投）」的那一行不算票。</p>{$2}", nm(p), cardAmt(100), byAI.size ? `<p class="muted">${[...byAI].map(([id, q]) => _tf(821, "{$0} 投给 {$1}", aiName(P(id)), q.name)).join(_t(408, "；"))}</p>` : ''),
           inputs: hum.map(o => { const k = all.indexOf(o); return { id: 'p' + o.id, type: 'select', label: _tf(823, "{$0} 投给", o.name), options: [{ label: _t(824, "（没投）"), value: '' }, ...all.filter(x => x !== o).map(x => ({ label: x.name, value: x.id }))], value: all.length === 2 ? all[1 - k].id : '' }; }), buttons: [{ label: _t(825, "投完了"), value: true, cls: 'pri' }] });
         pre = o => byAI.get(o.id) || (r.inp['p' + o.id] ? P(+r.inp['p' + o.id]) : null);   // 空串是「（没投）」，不能走 P(+'')：那是 0 号玩家
       }
       for (const o of all) {
         const cand = all.filter(x => x.id !== o.id); if (!cand.length) continue;
         if (pre && !pre(o)) { log(_tf(826, "{$0} 没投", nm(o))); continue; }
-        const pick = pre ? pre(o) : bot(o) ? cand[rnd(cand.length)] : P(+(await UI.ask({ who: o.id, cls: 'pick', title: _tf(827, "{$0}：谁的坑最惨？", o.name), html: _tf(828, "<p>每人先讲一个在云上踩过的坑（抽到这张卡的 {$0} 也讲），都讲完再投。不能投自己；得票最多的人从亚马逊云科技领 ${$1} 和 1 个运维类复盘标记，平票的都领。</p>", nm(p), cardAmt(100)), buttons: cand.map(x => ({ label: x.name, value: x.id })) })));
+        const pick = pre ? pre(o) : bot(o) ? cand[rnd(cand.length)] : P(+(await UI.ask({ who: o.id, cls: 'pick', title: _tf(827, "{$0}：谁的坑最惨？", o.name), html: said + (solo ? _tf(5769, "<p>其他玩家都是电脑，你的坑不用讲，直接选一个最惨的。得票最多的人从亚马逊云科技领 ${$0} 和 1 个运维类复盘标记，平票的都领。</p>", cardAmt(100)) : _tf(828, "<p>每人先讲一个在云上踩过的坑（抽到这张卡的 {$0} 也讲），都讲完再投。不能投自己；得票最多的人从亚马逊云科技领 ${$1} 和 1 个运维类复盘标记，平票的都领。</p>", nm(p), cardAmt(100))), buttons: cand.map(x => ({ label: x.name, value: x.id })) })));
         if (!cand.includes(pick)) { log(_tf(826, "{$0} 没投", nm(o))); continue; }
         cnt.set(pick, (cnt.get(pick) || 0) + 1); log(_tf(829, "🗳 {$0} 投给 {$1}", nm(o), nm(pick)));
       }
@@ -203,16 +229,19 @@ export let REI = __rv(() => ([null,
     run: async (p, others) => {
       const bot = o => isAI(o.id) || (SIM && SIM_AI), OH = { y: _t(834, "问了，答上来了"), n: _t(835, "问了，没答上来"), x: _t(836, "不问") };
       let pre = null;
-      if (tableOK(others)) {
-        const hum = others.filter(o => !bot(o)), byAI = new Map(others.filter(bot).map(o => [o.id, Math.random() < 0.6 ? 'y' : 'n']));
-        const r = await UI.modal({ who: hum[0].id, title: _tf(837, "{$0} 开 Office Hours", p.name), html: `<p>${_tf(839, "每人可以问 {$0} 一个亚马逊云科技问题，也可以不问。答上来了，提问的人付 ${$1} 咨询费；没答上来，{$2} 付提问的人 ${$3}。", nm(p), cardAmt(30), nm(p), cardAmt(20))}</p>${byAI.size ? `<p class="muted">${[...byAI].map(([id, v]) => _tf(838, "{$0}：{$1}", aiName(P(id)), OH[v])).join(_t(408, "；"))}</p>` : ''}`,
+      if (!SIM && isAI(p.id) || !canTalk(p)) return void await officeQuiz(p, others);
+      const talk = SIM ? others : others.filter(o => !isAI(o.id));   // 电脑问不出话：它那一问换成一道题，等真人问完再答
+      if (tableOK(talk)) {
+        const hum = talk;
+        const r = await UI.modal({ who: hum[0].id, title: _tf(837, "{$0} 开 Office Hours", p.name), html: `<p>${_tf(839, "每人可以问 {$0} 一个亚马逊云科技问题，也可以不问。答上来了，提问的人付 ${$1} 咨询费；没答上来，{$2} 付提问的人 ${$3}。", nm(p), cardAmt(30), nm(p), cardAmt(20))}</p>`,
           inputs: hum.map(o => ({ id: 'q' + o.id, type: 'select', label: o.name, options: Object.entries(OH).map(([value, label]) => ({ label, value })), value: 'x' })), buttons: [{ label: _t(840, "都问完了"), value: true, cls: 'pri' }] });
-        pre = o => byAI.get(o.id) || (OH[r.inp['q' + o.id]] ? r.inp['q' + o.id] : 'x');
+        pre = o => (OH[r.inp['q' + o.id]] ? r.inp['q' + o.id] : 'x');
       }
-      for (const o of others) {
+      for (const o of talk) {
         const v = pre ? pre(o) : bot(o) ? (Math.random() < 0.6 ? 'y' : 'n') : await UI.ask({ who: o.id, title: _tf(841, "{$0}：向 {$1} 请教一个问题", o.name, p.name), html: _tf(842, "<p>问一个亚马逊云科技问题，听 {$0} 怎么答。</p>", nm(p)), buttons: [{ label: _t(834, "问了，答上来了"), value: 'y', cls: 'pri' }, { label: _t(835, "问了，没答上来"), value: 'n' }, { label: _t(836, "不问"), value: 'x' }] });
         if (v === 'y') log(_tf(843, "{$0} 答上了 {$1} 的问题，收咨询费 ${$2}", nm(p), nm(o), pay(o, p, 30))); else if (v === 'n') log(_tf(844, "{$0} 没答上 {$1} 的问题，付他 ${$2}", nm(p), nm(o), pay(p, o, 20)));
       }
+      await officeQuiz(p, others.filter(o => !talk.includes(o)));
     } },
   { n: _t(845, "白板画架构"), e: _t(846, "随机抽一套你还没凑成的架构（图鉴里的有效架构），用一分钟在纸上画出来，讲清每块服务干什么；其他玩家对照图鉴投票：过半觉得讲清楚了，每位其他玩家付你 $30；没过半，你付每人 $10"), tip: _t(847, "官方亚马逊云科技架构图标里有 Region、VPC、可用区、子网这些分组框：按这个顺序一层套一层画（VPC 横跨几个可用区，子网只在一个可用区里），哪些资源只放在一个可用区里一眼就能看出来"), art: 'wat',
     run: async (p, others) => {
@@ -220,9 +249,13 @@ export let REI = __rv(() => ([null,
       // 和「Keynote 现场演示成功」（讲自己的公司和架构）分开：这张考的是参考架构，从自己还没凑成的里随机抽一套，画完别人对照着判
       const pool = COMBOS.filter(c => comboOpen(c) && !hasCombo(p, c.id)), c = (pool.length ? pool : COMBOS.filter(comboOpen))[rnd((pool.length ? pool : COMBOS.filter(comboOpen)).length)];
       log(_tf(848, "🖊 {$0} 上白板画「{$1}」", nm(p), c.n));
+      let ok;
+      if (!canTalk(p)) ok = await askSeat(p, qPoolS(SQ[c.ix.flat()[0]]), _tf(5770, "{$0} 画「{$1}」：答对这道题就算讲清楚了", p.name, c.n));
+      else {
       if (!(isAI(p.id) || (SIM && SIM_AI))) await UI.ask({ who: p.id, title: _tf(849, "白板画架构：画「{$0}」", c.n), html: _tf(850, "<p>用一分钟在纸上画出「{$0}」这套架构，讲清每块服务干什么、数据怎么走。画完点「画完了」，大家对照图鉴投票。</p>", c.n), buttons: [{ label: _t(851, "画完了"), value: true, cls: 'pri' }] });
-      const y = await vote(others, _tf(852, "{$0} 把「{$1}」讲清楚了吗？", p.name, c.n), _tf(853, "<p>{$0} 画的是「{$1}」。对照一下：{$2}</p>", nm(p), c.n, c.flow), _t(854, "讲清楚了"), _t(855, "没讲清楚"), 0.6);
-      if (y * 2 > others.length) { others.forEach(o => pay(o, p, 30)); log(_tf(856, "{$0} 把「{$1}」讲清楚了，每位其他玩家付 ${$2}", nm(p), c.n, cardAmt(30))); } else { others.forEach(o => pay(p, o, 10)); log(_tf(857, "{$0} 没把「{$1}」讲清楚，付每位其他玩家 ${$2}", nm(p), c.n, cardAmt(10))); }
+      const y = await vote(others, _tf(852, "{$0} 把「{$1}」讲清楚了吗？", p.name, c.n), _tf(853, "<p>{$0} 画的是「{$1}」。对照一下：{$2}</p>", nm(p), c.n, c.flow), _t(854, "讲清楚了"), _t(855, "没讲清楚"), 0.6); ok = y * 2 > others.length;
+      }
+      if (ok) { others.forEach(o => pay(o, p, 30)); log(_tf(856, "{$0} 把「{$1}」讲清楚了，每位其他玩家付 ${$2}", nm(p), c.n, cardAmt(30))); } else { others.forEach(o => pay(p, o, 10)); log(_tf(857, "{$0} 没把「{$1}」讲清楚，付每位其他玩家 ${$2}", nm(p), c.n, cardAmt(10))); }
     } },
   // 11-07 换掉「服务名接龙」：说没说对全靠嘴，电脑也只是掷概率，还会提前写出哪个电脑要断。改成从题库出题，对错由游戏判
   { n: _t(858, "亚马逊云科技 Jam 闯关"), e: _t(859, "连闯三关：按你名下服务的色组出三道题（还没有服务就出通用题），每答对一道，从亚马逊云科技领 $40；三道全对，再领 1 个复盘标记（自己选类别）"), tip: _t(860, "亚马逊云科技 Jam 是 re:Invent 和峰会上常见的闯关活动：几个人一组，在准备好的亚马逊云科技账户里排查、修复给定的场景，做对一关拿一关的分"), art: 'training',
