@@ -91,7 +91,7 @@ function renderHero() {
   const nSvc = SQ.filter(x => x.t === 'prop').length, nQ = Object.values(QUIZ).flat().length + Object.values(QBANK).reduce((t, b) => t + b.qs.length, 0);
   const pips = n => ({ 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] })[n];
   const die = (n, cls = '') => `<div class="hdie ${cls}">${[...Array(9)].map((_, i) => `<i class="${pips(n).includes(i) ? 'on' : ''}"></i>`).join('')}</div>`;
-  $('#hero').innerHTML = `<div class="top"><div class="htab">${_tf(5128, "{$0}BOARD GAME · 云上创业", awsImg('reinvent'))}</div><div class="dice" aria-hidden="true">${die(5)}${die(1, 'red')}</div></div>
+  $('#hero').innerHTML = `<div class="top"><div class="dice" aria-hidden="true">${die(5)}${die(1, 'red')}</div></div>
     <h1>${_t(5129, "<small>亚马逊云科技 User Group</small><span>云上大亨</span>")}</h1>
     <p class="lead">${_t(5130, "在亚马逊云科技上创业：买服务、做高可用、扛住 Health 事件、控账单，把服务组成真实的架构收联合过路费。2–4 人同屏轮流玩，也可以各用各的设备联机。")}</p>
     <div class="stats"><div>${_tf(5131, "<b>{$0}</b><span>格棋盘</span>", N)}</div><div>${_tf(5132, "<b>{$0}</b><span>个服务</span>", nSvc)}</div><div>${_tf(5133, "<b>{$0}</b><span>张卡牌</span>", INC.length - 1 + REI.length - 1)}</div><div>${_tf(5134, "<b>{$0}</b><span>种有效架构</span>", COMBOS.length)}</div><div>${_tf(5135, "<b>{$0}</b><span>道知识题</span>", nQ)}</div></div>

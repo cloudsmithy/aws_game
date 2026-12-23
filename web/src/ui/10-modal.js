@@ -102,6 +102,19 @@ export function greyWhy(b, box) {
 // hp：远端收到的弹窗里带着，表示房主点了「他回来之前都由我来选」，正在替掉线的那个座位选
 // 数字框的值夹在 min / max 里（不是数按 min 算，没有 min 按 0）：远端发来的输入值走这里，和本机输入框能填的范围一致
 const clampIn = (el, val) => { const n = parseInt(val, 10), lo = el.min !== '' ? +el.min : -Infinity, hi = el.max !== '' ? +el.max : Infinity; return Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo === -Infinity ? 0 : lo)); };
+// 交易窗底部：双方现在各交出什么，勾选、填现金时跟着变
+function tradeSum(box) {
+  const inps = box.querySelector('.inps'), out = box.querySelector('.trsum'); if (!inps || !out) return;
+  const upd = () => {
+    out.replaceChildren(...[...inps.querySelectorAll('.icol')].map(c => {
+      const got = [...c.querySelectorAll('label.cb:has(input:checked)')].map(l => (l.querySelector('span') || l).textContent.trim()), n = c.querySelector('input[type=number]'), v = n ? clampIn(n, n.value) : 0;
+      if (v > 0) got.push('$' + v);
+      const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span');
+      b.textContent = c.querySelector('.ih').textContent; t.textContent = got.join(_t(349, "、")) || _t(3590, "（什么都不给）"); d.append(b, t); return d;
+    }));
+  };
+  inps.oninput = upd; upd();
+}
 const DECLINE = new Set(['x', -1, 'no', 'skip', 'cancel', null]);
 export function modal({ title, html = '', inputs = [], buttons = [{ label: _t(2716, "确定"), value: true, cls: 'pri' }], cls = '', who, _mp, local = false, noAI = false, aiMin = false, deal = false, hold = 0, cancelable = false, hp = false, view = false, priv = null }) {
   // 推迟亮的卡还没亮出来，中间却要先弹别的窗（选哪一块挂了、借 Session Manager……）：先补一个原来的发牌窗，再弹这个
@@ -130,19 +143,20 @@ export function modal({ title, html = '', inputs = [], buttons = [{ label: _t(27
     m.classList.remove('min'); m.style.padding = '';
     let h = `<h3><span>${clean(T)}</span>${view ? '' : _t(2717, "<button class=\"sm minbtn\" type=\"button\" title=\"先收起这个窗口看看棋盘，再点一下展开（快捷键 H，也可以点窗口外面的空白处）\">收起看棋盘</button>")}</h3><div class="mb">${veil ? priv.html || '' : html}</div>`;
     if (inputs.length) {
+      const trd = /\btrd\b/.test(cls); let col = 0;   // 交易窗：每个小标题起一栏
       h += '<div class="inps">' + inputs.map(inp => {
-        if (inp.type === 'header') return `<div class="ih">${inp.label}</div>`;
+        if (inp.type === 'header') return `${trd ? `${col++ ? '</div>' : ''}<div class="icol">` : ''}<div class="ih">${inp.label}</div>`;
         if (inp.type === 'checkbox') return `<label class="cb"><input type="checkbox" id="in_${inp.id}" ${inp.value ? 'checked' : ''} ${inp.disabled ? 'disabled' : ''}> ${inp.label}</label>`;
         if (inp.type === 'textarea') return `<label style="display:block">${inp.label}<textarea id="in_${inp.id}" rows="2"></textarea></label>`;
         if (inp.type === 'select') return `<label>${inp.label} <select id="in_${inp.id}">${inp.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(inp.value) ? 'selected' : ''}>${clean(o.label)}</option>`).join('')}</select></label>`;
         if (inp.type === 'text') return `<label style="display:block">${inp.label}<input type="text" id="in_${inp.id}"${inp.af ? ' data-af enterkeyhint="done"' : ''} maxlength="${inp.max ?? 12}" value="${esc(inp.value ?? '')}" style="display:block;width:100%;margin-top:6px"></label>`;
         return `<label>${inp.label} <input type="number" inputmode="numeric" id="in_${inp.id}"${inp.af ? ' data-af enterkeyhint="done"' : ''} min="${inp.min ?? 0}" ${inp.max != null ? `max="${inp.max}"` : ''} step="${inp.step ?? 1}" value="${inp.value ?? 0}"></label>`;
-      }).join('') + '</div>';
+      }).join('') + (trd ? '</div><div class="trsum" aria-live="polite"></div>' : '') + '</div>';
     }
     // priv.buttons：遮着的时候按钮上的字也换掉（埋 Health 卡的格子名），替掉线的人选时换回真的
     const bIn = b => b.desc ? `<b>${clean(b.label)}</b><small class="bd">${clean(b.desc)}</small>` : clean(b.label), pb = veil && priv.buttons;
     h += `<div class="btns">${buttons.map((b, k) => `<button data-k="${k}" class="${b.cls || ''}${b.desc ? ' opt' : ''}" ${b.disabled ? 'disabled' : ''}>${pb ? clean(pb[k] ?? '') : bIn(b)}</button>`).join('')}</div>`;
-    box.innerHTML = h; m.hidden = false; box.scrollTop = 0; box.dataset.who = mpWho ?? ''; bgInert(); numCols(box);
+    box.innerHTML = h; m.hidden = false; box.scrollTop = 0; box.dataset.who = mpWho ?? ''; bgInert(); numCols(box); if (box.classList.contains('trd')) tradeSum(box);
     box.onscroll = null; box.style.removeProperty('--doc-top'); if (box.classList.contains('doc')) docToc(box);
     requestAnimationFrame(() => fitArch(box));   // 架构图一行放不下就整体缩小，一眼看全
     // 收起时背后放开（能点格子、能 Tab 到棋盘），焦点留在「展开窗口」上；展开时焦点回到弹窗的主按钮
