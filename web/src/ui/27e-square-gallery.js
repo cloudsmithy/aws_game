@@ -8,7 +8,7 @@ import { PHONE_MQ, ask, modal, viewOpen } from './10-modal.js';
 import { propStatusHtml, trapLine } from './11-cards-deeds.js';
 import { rentAt, runAt, runIfMine, useFeeTxt } from '../engine/11b-rent-info.js';
 import { propInfoHtml } from './11c-level-table.js';
-import { SQPOP_I, sqTip } from './27a-board.js';
+import { SQPOP_I, __set_SQPOP_I, sqTip } from './27a-board.js';
 import { LB_ICO, archBtns, fitArch, learnDir, needLine, needSquares, svcBtn } from './27b-arch-notes.js';
 import { roleAttr } from './27c-center.js';
 import { svcState } from './27d-side.js';
@@ -148,7 +148,7 @@ export function showSquare(i) {
     ${isHidden(i) ? '' : _tf(4504, "<div class=\"sp-act\"><button type=\"button\" class=\"sm\" data-act=\"showSquareFull\" data-arg=\"{$0}\">看完整介绍</button>{$1}</div>", i, ['prop', 'util'].includes(s.t) ? svcBtn(s) : '')}</div>`;
   el.hidden = false; el.classList.add('on');
   if (SQPOP_I != null) $('#sq' + SQPOP_I)?.classList.remove('sel');
-  SQPOP_I = i; $('#sq' + i).classList.add('sel');
+  __set_SQPOP_I(i); $('#sq' + i).classList.add('sel');
   sqPopDrag(el); placeSqPop();
   const from = document.activeElement; el._from = from && from.closest && from.closest('.sq') ? from : null;
   if (el._from) el.querySelector('.sp-h button').focus();   // 用键盘打开的：焦点进面板
@@ -189,7 +189,7 @@ export function placeSqPop() {
   if (room >= 200) { el.style.top = top + 'px'; el.style.bottom = 'auto'; el.style.maxHeight = room + 'px'; }
 }
 addEventListener('resize', placeSqPop);
-export function closeSqPop() { const el = $('#sqpop'); if (SQPOP_I != null) { $('#sq' + SQPOP_I)?.classList.remove('sel'); SQPOP_I = null; } if (el) { el.classList.remove('on'); el.hidden = true; if (el._from && el.contains(document.activeElement)) el._from.focus(); el._from = null; } document.removeEventListener('pointerdown', sqPopOutside); document.removeEventListener('keydown', sqPopKey); }
+export function closeSqPop() { const el = $('#sqpop'); if (SQPOP_I != null) { $('#sq' + SQPOP_I)?.classList.remove('sel'); __set_SQPOP_I(null); } if (el) { el.classList.remove('on'); el.hidden = true; if (el._from && el.contains(document.activeElement)) el._from.focus(); el._from = null; } document.removeEventListener('pointerdown', sqPopOutside); document.removeEventListener('keydown', sqPopKey); }
 function sqPopOutside(e) { const el = $('#sqpop'); if (el && !el.contains(e.target) && !e.target.closest('.sq, .here')) closeSqPop(); }
 function sqPopKey(e) { if (e.key === 'Escape') closeSqPop(); }
 export function showSquareFull(i) {

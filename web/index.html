@@ -3024,6 +3024,27 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 @media (max-width:560px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.mo:nth-child(4){border-left:0}.mo:nth-child(n+4){border-top:1px solid var(--line)}}
 /* 封面上的版本号 */
 .hero .cr-ver{padding:0;border:0;background:none;min-height:0;color:#ffb266;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+/* 开局页小处：座位两列分开、按钮直角、一行放得下的不折 */
+.names{column-gap:24px}
+.ugbar span{text-wrap:balance}
+.mpbtns button{border-radius:2px}
+.hero .credit .cr-h:has(.cr-ver){margin-top:6px}
+.svc-intro .sv-gal a{color:var(--blue)}
+@media (max-width:560px){
+  #setup .tiles.dlc:not(.np) .tile{grid-template-columns:minmax(0,1fr)}
+  .dlctabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .dlctabs button{flex:1 0 auto;padding-left:4px;padding-right:4px;white-space:nowrap}
+  /* 资产管理：一块服务一张卡，名字、级别、运行费一行，按钮在下面横着排 */
+  #modal .box table.mgt,#modal .box table.mgt tbody{display:block}
+  #modal .box table.mgt tr:has(th){display:none}
+  #modal .box table.mgt tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:0 12px;padding:12px}
+  #modal .box table.mgt tr+tr{border-top:1px solid var(--line)}
+  #modal .box table.mgt tr:has(th)+tr{border-top:0}
+  #modal .box table.mgt td{padding:0;border:0;background:none}
+  #modal .box table.mgt td:first-child{font-weight:700}
+  #modal .box table.mgt td:nth-child(2){min-width:0;color:var(--mut)}
+  #modal .box table.mgt td:nth-child(4){grid-column:1/-1;margin-top:10px}
+}
 /* 提示框左边的彩色竖条只留给警告；其余靠底色和间距区分 */
 .qbox,.lastcard,.doc .credit,.svc-intro,.mpnetsum,.hatag,.gdisc,.gacat h5,.gac-bonus,.gwild,#side .ptrap,#sqpop .sp-trap{border-left-width:0}
 .gacat h5,#side .ptrap,#sqpop .sp-trap{padding-left:0}
@@ -3040,6 +3061,120 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .box.trd .trsum b{display:block}
 .box.trd .trsum span{overflow-wrap:anywhere}
 @media (max-width:560px){.box.trd .inps,.box.trd .trsum{column-gap:14px}.box.trd label.cb{gap:6px;font-size:13px}}
+/* ===== 竖屏手机（宽不到 600）：对局一屏放下，弹窗贴底，开局页先出表单。和 ui/10-modal.js 的 TALL_MQ 同一条 ===== */
+.sq{grid-row:var(--br);grid-column:var(--bc)}
+@media (max-width:599px) and (orientation:portrait){
+  /* 棋盘竖排 11×15：--cw 格宽、--ch 格高。屏幕矮就整体缩小，屏幕高就把格子拉高一点，留给价格 */
+  #game{padding:0;gap:12px}
+  .frame{padding:0;border:0;border-bottom:1px solid var(--line)}
+  .frame>.gt{display:none}
+  #board{--room:calc(100vh - var(--mbar-h,66px) - 58px);--cw:min(calc((100vw - 8px) / 11.6),calc(var(--room) / 15.6));--ch:min(calc(var(--room) / 15.6),calc(var(--cw) * 1.3));
+    container-type:normal;min-width:0;justify-content:center;border:0;padding:0 0 6px;
+    grid-template-columns:calc(var(--cw) * 1.3) repeat(9,var(--cw)) calc(var(--cw) * 1.3)!important;
+    grid-template-rows:auto calc(var(--ch) * 1.3) repeat(13,var(--ch)) calc(var(--ch) * 1.3)!important}
+  .sq{grid-row:var(--tr);grid-column:var(--tc)}
+  #board .sq{border:1px solid var(--line2)}
+  #board .sq .art{position:relative}
+  #board .sq :is(.art img.awsi){width:calc(var(--cw) * .66)!important;height:calc(var(--cw) * .66)!important}
+  #board .sq.corner :is(.art img.awsi){width:calc(var(--cw) * .86)!important;height:calc(var(--cw) * .86)!important}
+  #board .toks{inset:-8px!important;display:flex!important;flex-flow:row wrap;justify-content:center;align-content:center;gap:1px;width:auto}
+  #board .toks .pawn{width:15px;height:15px;font-size:9px;margin:0}
+  #board .toks.many .pawn{width:11px;height:11px;font-size:7px}
+  .trapb{width:10px;height:14px}
+  /* 回合条：一行，每人一格；人多就横着划 */
+  #center>.turnbar:not(.never){grid-row:1;grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:4px;max-width:none;width:calc(100vw - 8px);margin:4px 0 6px;padding:0;border:0;overflow-x:auto;scrollbar-width:none}
+  #center>.turnbar .tbar{display:none}
+  #center>.turnbar .tb{flex:1 0 0;min-width:84px;min-height:44px;box-sizing:border-box;flex-wrap:nowrap;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 6px;padding:3px 6px;overflow:hidden}
+  #center>.turnbar .tb .pawn{grid-row:1/3}
+  #center>.turnbar .tb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  #center>.turnbar .tb i{font-size:12px;font-weight:700;color:var(--ink)}
+  #center>.turnbar .tb .tba,#center>.turnbar .tb em{display:none}
+  /* 棋盘中间 */
+  #center>.cmain{display:flex!important;flex-direction:column;justify-content:space-evenly;align-items:center;gap:6px;grid-row:3/16;grid-column:2/11;min-width:0;min-height:0;padding:8px;overflow-y:auto;text-align:center}
+  #center>.cmain>*{flex:none;max-width:100%}
+  #center .cmain .c-head{display:block;border:0;padding:0;margin:0}
+  #center .cmain h1{position:absolute;left:-9999px}   /* 只留给读屏 */
+  #center .cmain .sub{font-size:12px;line-height:1.5;color:var(--mut)}
+  #center .cmain .sub .mi{display:inline;white-space:normal}
+  #center .cmain .stage{display:flex!important;flex-direction:column;align-items:center;gap:8px;width:100%;order:0}
+  #center .cmain .stage>.dice .die{width:calc(var(--cw) * 1.7);height:calc(var(--cw) * 1.7)}
+  #center .cmain .stage>.who{font-size:18px}
+  #center .cmain .stage>.st{font-size:13px}
+  #center .cmain .stage>.here{margin:4px 0 0;width:100%;text-align:left}
+  .pchips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--mut)}
+  .pchips span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .pchips b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .pchips img.awsi{width:18px;height:18px}
+  #center .plog{width:100%;max-height:none;padding:0;border:0;font-size:12px;line-height:1.5;text-align:left;overflow:visible}
+  #center .plog>div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;border:0}
+  #center .plog .lt{display:none}
+  /* 「更多」面板 */
+  .msbg,.msheet{display:none}
+  #center.mopen>.msbg{display:block;position:fixed;inset:0;z-index:6;background:rgba(15,23,36,.45)}
+  #center.mopen>.msheet{display:block;position:fixed;left:0;right:0;bottom:var(--mbar-h,66px);z-index:6;max-height:calc(100vh - var(--mbar-h,66px) - 72px);overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 16px;background:var(--surface);border-radius:14px 14px 0 0;outline:0}
+  .msheet .row.more{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:auto!important;margin:0 0 16px}
+  .msheet .row.more button{width:100%;min-height:44px;white-space:normal;line-height:1.25}
+  .msheet .cright{margin:0!important;padding:0!important;border:0!important;max-width:none!important}
+  .msheet .lastcard{margin-top:14px}
+  .msheet .c-head{display:block;margin-top:14px;padding:14px 0 0!important;border-top:1px solid var(--line2);margin-bottom:0}
+  .msheet .gm{top:auto;bottom:calc(100% + 4px);max-height:50vh;overflow-y:auto}
+  /* 底栏：左边「更多」，右边主按钮 */
+  #mbar .mmore{order:-1;flex:0 0 auto;min-width:76px;padding:0 14px}
+  #mbar button:not(.mmore){max-width:none}
+  #mbar:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mbar:has(>button:nth-child(4)){grid-template-columns:auto repeat(2,minmax(0,1fr))}
+  #mbar:has(>button:nth-child(3))>button:first-child{order:-2}
+  #side{padding:0 8px 8px;box-sizing:border-box}
+  /* 弹窗贴底、占满宽，按钮等宽 */
+  .modal:not(.min){align-items:flex-end;padding:0}
+  .modal:not(.min)>.box{max-width:none!important;max-height:calc(100vh - 40px);border:0;border-radius:14px 14px 0 0}
+  .box h3{padding:12px 14px;font-size:17px}
+  .box .mb>.grp.bcard{border:0}
+  .box .mb>.grp.bcard>.gt{position:static;padding:0 0 8px}
+  .box .mb>.grp.bcard>.gb{padding:0 0 8px}
+  .box .btns{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  .box:not(.pick,.quiz,.opts,.rep) .btns>button{flex:1 1 0;min-height:46px;white-space:normal;line-height:1.25}
+  .box:not(.pick,.quiz,.opts,.rep) .btns>button.pri{flex-grow:1.6}
+  .box:not(.pick,.quiz,.opts,.rep) .btns:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .box:not(.pick,.quiz,.opts,.rep) .btns:has(>button:nth-child(3))>:is(:first-child:nth-last-child(odd)){grid-column:1/-1}
+  /* 开局页：标题、表单、最后才是关于和免责声明 */
+  #setup{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:14px 0 0}
+  .hero{display:contents}
+  .hero>:not(.setup-box){margin-left:14px;margin-right:14px}
+  .hero .top,.hero .stats,.hero .cta{display:none}
+  .hero h1 span{font-size:40px}
+  .hero h1 small{font-size:14px;margin-bottom:4px}
+  .hero h1{margin-bottom:8px}
+  .hero .lead{font-size:14px;line-height:1.6}
+  .hero .learn-links{margin-top:8px;margin-bottom:12px}
+  .setup-box{order:1}
+  .hero .credit{order:2;margin-top:20px;margin-bottom:24px}
+  .sec h5.h5sw>.h5ctl{margin-left:0;width:100%;justify-content:space-between}
+  .setup-head{align-items:center}
+  .ugbar{flex-wrap:nowrap;align-items:center;padding:10px 12px}
+  .ugbar button{flex:none}
+  .setup-box>.actbar{gap:6px 8px}
+  .setup-box>.actbar button.lg{font-size:14px;line-height:1.2;padding:4px 6px;min-height:46px;white-space:normal}
+  .actbar .sum br{display:none}
+  .actbar .sum b::after{content:' · ';font-weight:400}
+}
+@supports (height:1svh){
+  @media (max-width:599px) and (orientation:portrait){
+    #board{--room:calc(100svh - var(--mbar-h,66px) - 58px)}
+    .modal:not(.min)>.box{max-height:calc(100svh - 40px)}
+    #center.mopen>.msheet{max-height:calc(100svh - var(--mbar-h,66px) - 72px)}
+  }
+}
+/* 格子够高（一般手机竖屏）：图标下面写买价或过路费 */
+@media (max-width:599px) and (min-width:360px) and (min-height:720px) and (orientation:portrait){
+  #board .sq:not(.corner)>.txt{display:flex!important;align-items:center;padding:0;line-height:1}
+  #board .sq>.txt>*{display:none!important}
+  #board .sq>.txt>:is(.pr,.rent){display:block!important;margin:1px 0 0;padding:0;border:0;background:none;font-size:10px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+  #board .sq>.txt>.rent{font-size:9px;letter-spacing:-.05em}
+  #board .sq>.txt>.rent.off{display:none!important}
+  #board .sq>.txt>.rent .rk,#board .sq>.txt>.rent .tk{display:none}
+  #board .sq>.txt>.rent .tk2{display:inline}
+}
 </style>
 <style id="i18n-css">html[lang=en] .tile.lock::after{content:"Required for Hell Mode"}
 html[lang=ja] .tile.lock::after{content:"地獄モードでは必須"}

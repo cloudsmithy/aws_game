@@ -7,7 +7,7 @@ import { DLC } from '../rules/05-dlc.js';
 import { QBANK, practice } from '../rules/06-qbank.js';
 import { S, cur } from '../engine/07-state.js';
 import { showLedger } from '../ui/08b-ledger.js';
-import { canFocus, mainBtn, viewOpen } from '../ui/10-modal.js';
+import { TALL_MQ, canFocus, mainBtn, viewOpen } from '../ui/10-modal.js';
 import { trapList } from '../ui/11-cards-deeds.js';
 import { doRoll, endTurn, jailAct, uiAction } from '../engine/14-turn.js';
 import { capHere, upHere } from '../engine/15-land.js';
@@ -22,7 +22,7 @@ import { edpDialog, quizAll, quizChallenge, trade, tradeFor } from '../engine/25
 import { repKey, repSt, repTab } from '../ui/26c-report.js';
 import { showReport } from '../ui/26f-over-screens.js';
 import { learnLinksHtml, showManual } from '../ui/26e-manual.js';
-import { fmtTime } from '../ui/27c-center.js';
+import { fmtTime, tallFlip, tallMore } from '../ui/27c-center.js';
 import { jumpPl, render, togglePl, toggleRole } from '../ui/27d-side.js';
 import { closeSqPop, gallery, showSquare, showSquareFull, themeControl } from '../ui/27e-square-gallery.js';
 import { DLC_TABS, backToSetup, confirmNew, dlcCat, dlcCounts, endNow, maybeTour, playerGallery, quitGame, renameDialog, renderNames, resumeGame, setupRestore, setupSum, staleTab, startFromSetup, toast } from '../ui/28-setup-save.js';
@@ -54,7 +54,7 @@ Object.assign(ACTS, {
   skipToMain: () => { const t = mainBtn() || [...document.querySelectorAll('#center .stage button, #mbar button')].find(canFocus); if (t) t.focus(); },
   skipToSide: () => { const t = [...document.querySelectorAll('#side .plt, #side .svc, #side button')].find(canFocus); if (t) t.focus(); },
   // 对局：主按钮、更多操作、菜单
-  doRoll: () => doRoll(), endTurn: () => endTurn(), jailAct: (el, e, a) => jailAct(a), toggleAiPause: () => toggleAiPause(), 'MP.aipause': () => MP.send(MP.hostConn, { t: 'aipause' }),
+  tallMore: () => tallMore(), doRoll: () => doRoll(), endTurn: () => endTurn(), jailAct: (el, e, a) => jailAct(a), toggleAiPause: () => toggleAiPause(), 'MP.aipause': () => MP.send(MP.hostConn, { t: 'aipause' }),
   uiAction: (el, e, a) => { const f = UI_ACTS[a]; if (f) uiAction(f); else console.error('unknown uiAction', a); },
   backToSetup: () => backToSetup(), toHome: () => { location.href = homeUrl(); }, showReport: () => showReport(), endNow: () => endNow(),
   gallery: () => gallery(), maybeTour: (el, e, a) => maybeTour(a === 'true'), keysHelp: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })),
@@ -101,6 +101,7 @@ function renderHero() {
     <div class="learn-links"><span>${_t(5691, "学习资料")}</span>${learnLinksHtml('ondark')}</div>
     <div class="credit"><div class="cr-h">${_t(5142, "<span class=\"cr-k\">关于</span>")}<button type="button" class="cr-letter" data-act="showLetter"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m3 5.5 7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${_t(5143, "作者寄语")}</button></div><div class="cr-h"><span class="cr-k">${_t(364, "版本")}</span><button type="button" class="cr-ver" data-act="showVersion">${verNo()}</button></div><div class="cr-h cr-repo">${_t(5144, "<span class=\"cr-k\">项目地址</span><a href=\"https://github.com/cloudsmithy/aws_game\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="cr-h cr-fb">${_t(5145, "<span class=\"cr-k\">反馈</span><span>规则有疑问、游戏有 bug，都可以在这里反馈给我们：<a class=\"cr-url\" href=\"https://github.com/cloudsmithy/aws_game/issues\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game/issues")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></div><div class="cr-disc" role="note"><div class="cr-h">${_t(5146, "<span class=\"cr-k\">免责声明</span>")}<div class="cr-ps"><p>${DISC_GENAI.replace(_tr(4542, "^免责声明：", ""), '')}</p><p>${_tf(5147, "备注：{$0}{$1}", DISC_PRICE, DISC_PLAY)}</p></div></div></div></div>`;
 }
+TALL_MQ.addEventListener('change', tallFlip);   // 手机转屏：棋盘中间换一套排法
 renderHero();
 renderNames();
 sigInit();   // 读网站给的默认信令服务器（docker compose 自建部署有 peer-config.json；GitHub Pages 没有，走公共）

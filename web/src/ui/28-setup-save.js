@@ -5,7 +5,7 @@ import { INC, REI, ROLES, roleOf, rsCustomers, rsShort } from '../rules/04-roles
 import { DLC, dlcOn } from '../rules/05-dlc.js';
 import { F, MAX_PLAYERS, S, __set_S, cur, debtOf, isWild, log, nm, resetProp, winParts, winTimed, winWA } from '../engine/07-state.js';
 import { GAIN0 } from '../engine/08-money.js';
-import { PHONE_MQ, TABP_MQ, ask, bgInert, focusBack, info, kbdFocus, modal, modalBlocks, viewOpen } from './10-modal.js';
+import { PHONE_MQ, TABP_MQ, TALL_MQ, ask, bgInert, focusBack, info, kbdFocus, modal, modalBlocks, viewOpen } from './10-modal.js';
 import { endTurn, makePlayer } from '../engine/14-turn.js';
 import { STORM_TXT, roleCash, skillLine, skillMulTxt, startCashOf } from '../engine/21-skills.js';
 import { speedTurnStart } from '../engine/22-speed.js';
@@ -156,13 +156,13 @@ const tourPillarTip = () => matchMedia('(hover:none)').matches ? _t(4653, "；�
 let TOUR = __rv(() => ([
   { sel: '#center .gtitle .sub', t: _t(4656, "这局怎么赢"), d: () => _tf(4660, "标题下面这行是这局的设置。{$0}{$1}。{$2}{$3}", (S.cfg.dlc || []).length >= 6 && !PHONE_MQ.matches ? _tf(4657, "开的 DLC 多，这里只写「{$0} 个 DLC」，点一下能看是哪几个。", S.cfg.dlc.length) : '', winParts().map(x => x[1]).join(_t(408, "；")), winTimed() || S.cfg.roundLimit ? _t(4658, "估值是总资产再加上升级投入、生效的架构和没用掉的复盘标记，扣掉技术债，玩家卡上能看到。") : '', F.balance() && S.round <= BAL.protect ? _tf(4659, "前 {$0} 轮是新账户保护期：每笔过路费最多 $50。", BAL.protect) : '') },
   { sel: '#center .stage .row:not(.more) button, #mbar button', t: _t(4039, "掷骰子"), d: _t(4661, "轮到你时点这里掷骰子，按点数顺时针往前走。掷出对子可以再掷一次。") },
-  { sel: '#board .sq.b', t: _t(4662, "棋盘上的服务"), d: () => TABP_MQ.matches ? _t(4663, "没人买的格子标的是买价，落上去可以买下；有主的格子标的是主人和这次落上来大概要付的过路费。橙底的数是整套架构的联合收费：落在架构里任一块，都按整套服务的过路费加起来收。停在哪一格，棋盘中间那张卡片也会写这次要付多少。点任意格子能看详情和高可用类型。") : PHONE_MQ.matches ? _t(4664, "手机上格子只显示图标，底边的色条是主人的颜色。停在哪一格，棋盘下面那张卡片会写这次要付多少，整套架构的会注明联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看价格、过路费和高可用类型。") : _t(4665, "没人买的格子标的是买价，落上去可以买下；有主的格子标的是这次落上来大概要付的过路费。橙底的数是整套架构的联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看详情，价格下面那一条是它的高可用类型：自带跨 AZ（绿）、全局服务（蓝）、要自己做多 AZ（橙）、永远单 AZ（红）。") },
+  { sel: '#board .sq.b', t: _t(4662, "棋盘上的服务"), d: () => TABP_MQ.matches ? _t(4663, "没人买的格子标的是买价，落上去可以买下；有主的格子标的是主人和这次落上来大概要付的过路费。橙底的数是整套架构的联合收费：落在架构里任一块，都按整套服务的过路费加起来收。停在哪一格，棋盘中间那张卡片也会写这次要付多少。点任意格子能看详情和高可用类型。") : TALL_MQ.matches ? _t(5786, "有主的格子底边是主人的颜色。停在哪一格，棋盘中间那张卡片会写这次要付多少，整套架构的会注明联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看价格、过路费和高可用类型。") : PHONE_MQ.matches ? _t(4664, "手机上格子只显示图标，底边的色条是主人的颜色。停在哪一格，棋盘下面那张卡片会写这次要付多少，整套架构的会注明联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看价格、过路费和高可用类型。") : _t(4665, "没人买的格子标的是买价，落上去可以买下；有主的格子标的是这次落上来大概要付的过路费。橙底的数是整套架构的联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看详情，价格下面那一条是它的高可用类型：自带跨 AZ（绿）、全局服务（蓝）、要自己做多 AZ（橙）、永远单 AZ（红）。") },
   { sel: '#side .pl', t: _t(4666, "你的公司"), d: () => S.players.length >= 3   // 3 人以上玩家卡默认收起，总资产和支柱要点开才有
     ? _t(4667, "现金、估值、持有的服务和要注意的状态都在这里，点服务图标看这一格。3 人以上时卡片默认收起，点名字那一行展开，能看到总资产、每条支柱的分数、架构进度和角色说明") + tourPillarTip()
     : _t(4668, "现金、总资产、估值、持有的服务、运行费、技术债和六大支柱进度都在这里，点服务图标看这一格") + tourPillarTip() },
-  { sel: '#center .stage .row.more', t: _t(4669, "资产管理和更多操作"), d: () => _tf(4672, "掷骰子前后都能做：加容量、去掉升级或容量、{$0}卖回亚马逊云科技、和别人交易（升级要落在自己那块服务上才能做）。「专属技能」平时是灰的，总资产低于开局资金一半才能点，一局一次。{$1}花总资产 4%（最低 $50）抽 re:Invent 卡的按钮在「这回合还能做什么」里，每回合一次。", isParty() ? '' : _t(4670, "缺钱时把服务下线周转、"), (F.full() || dlcOn('finops')) && cur().role !== 'indie' ? _t(4671, "「SP / RI」要手上有交运行费的计算类、数据库类服务才能点。") : '') },   // 娱乐模式不能下线，不提
-  { sel: '#center .cleft', t: _t(4673, "牌堆和奖池"), d: _t(4674, "落在 Health 事件格、re:Invent 格就抽一张卡。罚款都攒进奖池，停在 User Group 活动可以抽奖拿走，也可以改抽 3 张 re:Invent 卡选一张。") },
-  { sel: '#center .c-head .meta', t: _t(4675, "随时查规则"), d: _t(4676, "「玩法」先打开三分钟看完的速览，里面能切到完整手册；「图鉴」能看全部服务、架构和卡牌。") },
+  { sel: '#center .stage .row.more, #mbar .mmore', t: _t(4669, "资产管理和更多操作"), d: () => _tf(4672, "掷骰子前后都能做：加容量、去掉升级或容量、{$0}卖回亚马逊云科技、和别人交易（升级要落在自己那块服务上才能做）。「专属技能」平时是灰的，总资产低于开局资金一半才能点，一局一次。{$1}花总资产 4%（最低 $50）抽 re:Invent 卡的按钮在「这回合还能做什么」里，每回合一次。", isParty() ? '' : _t(4670, "缺钱时把服务下线周转、"), (F.full() || dlcOn('finops')) && cur().role !== 'indie' ? _t(4671, "「SP / RI」要手上有交运行费的计算类、数据库类服务才能点。") : '') },   // 娱乐模式不能下线，不提
+  { sel: '#center .cleft, #center .pchips', t: _t(4673, "牌堆和奖池"), d: _t(4674, "落在 Health 事件格、re:Invent 格就抽一张卡。罚款都攒进奖池，停在 User Group 活动可以抽奖拿走，也可以改抽 3 张 re:Invent 卡选一张。") },
+  { sel: '#center .c-head .meta, #mbar .mmore', t: _t(4675, "随时查规则"), d: _t(4676, "「玩法」先打开三分钟看完的速览，里面能切到完整手册；「图鉴」能看全部服务、架构和卡牌。") },
 ]), v => { TOUR = v; }, () => TOUR);
 export function maybeTour(force) {
   if (BOT) return;   // 远端也弹：拿手机加入的多半是第一次玩的人。引导只在本机画，不发给房主

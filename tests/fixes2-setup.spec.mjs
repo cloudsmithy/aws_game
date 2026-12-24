@@ -98,6 +98,18 @@ test('地狱模式锁住的 DLC 格子：切换语言重画后还显示锁', asy
   expect(after).toEqual(before);
 });
 
+test('手机：DLC 说明占满整行，资产管理一块服务一张卡、不横滚', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?demo=board');
+  await page.evaluate(() => { S.phase = 'busy'; manage(cur()); });
+  const t = page.locator('#modal table.mgt'); await expect(t).toBeVisible();
+  expect(await t.evaluate(e => [getComputedStyle(e.querySelector('tr:has(td)')).display, e.scrollWidth <= e.clientWidth + 1])).toEqual(['grid', true]);
+  await expect(t).not.toContainText('只有落在自己这块');
+  await page.goto('/');
+  const r = await page.evaluate(() => { const l = document.querySelector('#dlcTiles .tile[data-cat=play]'); return l.querySelector(':scope > span').getBoundingClientRect().width / l.getBoundingClientRect().width; });
+  expect(r).toBeGreaterThan(0.7);
+});
+
 test('难度：选中哪格就写哪格的说明，勾 DLC 后「这局没有」跟着变；封面版本号点得开', async ({ page }) => {
   await page.goto('/');
   const info = page.locator('#modeInfo');

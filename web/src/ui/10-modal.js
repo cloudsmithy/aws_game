@@ -49,6 +49,8 @@ function numCols(box) {
 // 手机布局（和 #mbar 同一条媒体查询）：页面能上下滚，主按钮固定在屏幕底部
 export const PHONE_MQ = matchMedia('(max-width:900px),(max-height:500px) and (orientation:landscape)');
 export const TABP_MQ = matchMedia('(min-width:740px) and (max-width:900px) and (orientation:portrait)');   // 竖着的平板：还是手机那套布局，但格子上有字（见 CSS 同名段）；PHONE_MQ 不能改，弹窗收起、格子面板还按手机布局摆
+// 竖屏手机：棋盘竖排、弹窗贴底、操作收进底栏的「更多」（index.html 里同名的几段用同一条媒体查询）
+export const TALL_MQ = matchMedia('(max-width:599px) and (orientation:portrait)');
 // 收起的弹窗横条：桌面端棋盘正好占满一屏，按视口贴底会压住底排格子的主人和过路费，改放到棋盘中间区域的底部
 // （盖住的是图例和行动按钮，收起时本来就不该点）。手机布局、或中间区域没整块露在屏幕里时，还是按原样贴底
 // 手机横屏主按钮是右边一竖条（同 CSS 里那段媒体查询）

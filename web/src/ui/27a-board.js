@@ -22,12 +22,20 @@ function sqPos(i) {
   if (i <= c) return [1, 1 + (i - b)];
   return [1 + (i - c), BW];
 }
+// 竖屏手机：棋盘竖着排（11 列 × 15 行），起点在左下角，一样是顺时针走。第 1 行留给回合条，所以行号都加 1
+function sqPosTall(i) {
+  const [a, b, c] = CORNERS.slice(1);
+  if (i <= a) return [BW - i + 1, 1];
+  if (i <= b) return [2, 1 + (i - a)];
+  if (i <= c) return [2 + (i - b), BH];
+  return [BW + 1, BH - (i - c)];
+}
 export function buildBoard() {
   const b = $('#board'); b.innerHTML = '';
   SQ.forEach((s, i) => {
     const d = document.createElement('div');
-    const [r, c] = sqPos(i);
-    d.id = 'sq' + i; d.style.gridRow = r; d.style.gridColumn = c;
+    const [r, c] = sqPos(i), [tr, tc] = sqPosTall(i);
+    d.id = 'sq' + i; d.style.cssText = `--br:${r};--bc:${c};--tr:${tr};--tc:${tc}`;   // 用哪一组由 index.html 的 .sq 按屏幕挑
     d.setAttribute('role', 'button'); d.tabIndex = 0;
     d.onclick = () => showSquare(i);
     d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showSquare(i); } };
@@ -124,3 +132,4 @@ export function callout(i, html, cls = 'org', ms = 2200) {
   setTimeout(() => el.classList.add('out'), ms); setTimeout(() => el.remove(), ms + 400);
 }
 export const __set_MOVE_TO = v => (MOVE_TO = v);
+export const __set_SQPOP_I = v => (SQPOP_I = v);
