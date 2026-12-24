@@ -1,0 +1,37 @@
+// 小程序引擎的入口：把网页版 web/src 里「不碰界面」的三层（core 工具、rules、engine）原样导出。
+// 界面、联机、3D 一律不进来；引擎要和界面打交道时都走 UI（app/lib/host.js 注册实现）。
+export { UI } from '../../web/src/core/02b-ui-port.js';
+export { KEY, REV_KEY, revNow, COLORS, esc, unesc, clean, rnd, shuffle, usd, __set_MY_REV } from '../../web/src/core/02-util.js';
+export * from '../../web/src/rules/03-services.js';
+export * from '../../web/src/rules/04-roles-combos-cards.js';
+export * from '../../web/src/rules/05-dlc.js';
+export * from '../../web/src/rules/05c-inc26.js';
+export * from '../../web/src/rules/05d-rei26.js';
+export * from '../../web/src/rules/06-qbank.js';
+export * from '../../web/src/rules/06b-register.js';
+export * from '../../web/src/rules/35-modes.js';
+export * from '../../web/src/engine/07-state.js';
+export * from '../../web/src/engine/08-money.js';
+export * from '../../web/src/engine/08c-costs.js';
+export * from '../../web/src/engine/09-rent.js';
+export * from '../../web/src/engine/11b-rent-info.js';
+export * from '../../web/src/engine/12-quiz.js';
+export * from '../../web/src/engine/13-move.js';
+export * from '../../web/src/engine/14-turn.js';
+export * from '../../web/src/engine/15-land.js';
+export * from '../../web/src/engine/16-deck.js';
+export * from '../../web/src/engine/17-health.js';
+export * from '../../web/src/engine/18-reinvent.js';
+export * from '../../web/src/engine/19-balance.js';
+export * from '../../web/src/engine/20-bankrupt.js';
+export * from '../../web/src/engine/21-skills.js';
+export * from '../../web/src/engine/22-speed.js';
+export * from '../../web/src/engine/23-manage.js';
+export * from '../../web/src/engine/24-actions.js';
+export * from '../../web/src/engine/25-trade.js';
+export * from '../../web/src/engine/26a-pillars-win.js';
+export * from '../../web/src/engine/26b-retro.js';
+export * from '../../web/src/engine/26d-gameover.js';
+export * from '../../web/src/engine/36-ai.js';
+export { MP } from '../../web/src/net/40-host-sync.js';
+export { SVC_INTRO } from 'svc-intro';

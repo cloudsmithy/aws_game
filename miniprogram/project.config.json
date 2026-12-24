@@ -1,0 +1,10 @@
+{
+  "description": "云上大亨 · 微信小程序版",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "app/",
+  "appid": "touristappid",
+  "projectname": "aws-tycoon",
+  "libVersion": "3.0.0",
+  "setting": { "es6": true, "enhance": true, "postcss": true, "minified": true, "minifyWXSS": true, "minifyWXML": true, "urlCheck": true, "babelSetting": { "ignore": ["lib/engine.js"], "disablePlugins": [], "outputPath": "" } },
+  "condition": {}
+}
