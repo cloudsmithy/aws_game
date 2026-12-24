@@ -143,10 +143,12 @@ function roleIn(c, i) {
 }
 export const roleAttr = (c, i) => { const r = roleIn(c, i); return r ? ` data-role="${esc(SQ[i].n + _t(2670, "：") + r)}"` : ''; };
 // 竖屏手机：棋盘中间放这一回合要看的（轮次、骰子、停在哪、牌堆、最新一条动态），操作、待办和帮助收进「更多」面板
-let TALL_OPEN = false;
+let TALL_OPEN = false, TALL_HELP = false;
+export function tallHelp(el) { if (el.open === TALL_HELP) return; TALL_HELP = el.open; if (TALL_HELP) el.scrollIntoView({ block: 'end' }); }   // 重画时带着 open 插进来也会触发 toggle，状态没变就不滚
 const moreLabel = () => TALL_OPEN ? _t(4286, "收起") : _t(5784, "更多");
 export function tallMore(on = !TALL_OPEN) {
   TALL_OPEN = on && !!S && !$('#game').hidden;
+  if (!TALL_OPEN) { TALL_HELP = false; const h = $('#center .mhelp'); if (h) h.open = false; }
   $('#center')?.classList.toggle('mopen', TALL_OPEN);
   const b = $('#mbar .mmore'); if (b) { b.setAttribute('aria-expanded', TALL_OPEN); b.textContent = moreLabel(); }
   if (TALL_OPEN) { const s = $('#center .msheet'); s.scrollTop = 0; s.focus({ preventScroll: true }); }
@@ -164,7 +166,7 @@ function tallCenter({ over, p, title, help, turns, stage, main, more }) {
       ${more ? `<div class="row more">${more}</div>` : ''}
       <div class="cright">${playerBrief(p)}</div>
       ${over ? '' : lastCardHtml()}
-      <div class="c-head">${help}</div>
+      <details class="mhelp" data-act-toggle="tallHelp"${TALL_HELP ? ' open' : ''}><summary>${_t(5795, "帮助和设置")}</summary><div class="c-head">${help}</div></details>
     </div>`;
   c.classList.toggle('mopen', TALL_OPEN);
   if (TALL_OPEN) $('#center .msheet').scrollTop = sc;
@@ -175,6 +177,7 @@ const TALL_KEEP = /^(tallMore|toggleSfx|toggleArchTip|toast|langMenu|toggleAnim)
 addEventListener('click', e => {
   const b = TALL_OPEN && e.target.closest && e.target.closest('#center .msheet button[data-act], #mbar button');
   if (b && !TALL_KEEP.test(b.dataset.act || '')) tallMore(false);
+  const td = TALL_OPEN && e.target.closest && e.target.closest('#center .msheet .todo>span:first-child'); if (td) td.classList.toggle('full');   // 待办只显示两行，点一下看全文
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && TALL_OPEN && $('#modal').hidden) { tallMore(false); $('#mbar .mmore')?.focus(); } });
 export const tallFlip = () => { TALL_OPEN = false; if (S && S.players && !$('#game').hidden) renderCenter(); };

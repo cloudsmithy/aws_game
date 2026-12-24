@@ -30,6 +30,9 @@ test('「更多」面板：操作、待办、帮助都在里面，点了操作�
   await expect(sheet).toBeHidden();
   await more.click();
   await expect(sheet).toBeVisible(); await expect(more).toHaveAttribute('aria-expanded', 'true');
+  // 帮助和设置平时收成一行
+  await expect(sheet.getByRole('button', { name: '玩法', exact: true })).toBeHidden();
+  await sheet.locator('.mhelp > summary').click();
   for (const t of ['资产管理', '交易', '玩法', '图鉴']) await expect(sheet.getByRole('button', { name: t, exact: true }).first()).toBeVisible();
   await sheet.locator('[data-act=toggleSfx]').click(); await expect(sheet).toBeVisible();
   await sheet.locator('[data-act=langMenu]').click(); await expect(page.locator('#langmenu button').last()).toBeInViewport({ ratio: 1 }); await expect(sheet).toBeVisible();
@@ -57,4 +60,26 @@ test('手机开局页：第一屏就有表单和「开始游戏」，关于和�
   await page.goto('/');
   await expect(page.locator('#startBtn')).toBeInViewport(); await expect(page.locator('#nm0')).toBeInViewport();
   expect(await page.evaluate(() => document.querySelector('.hero .credit').getBoundingClientRect().top >= document.querySelector('.setup-box').getBoundingClientRect().bottom)).toBe(true);
+});
+
+test('浏览器地址栏占掉一截的手机（390×664）：格子上照样写价格，字不出格', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/?demo=board');
+  const r = await page.evaluate(() => [...document.querySelectorAll('#board .sq:not(.corner)')].map(q => { const t = [...q.querySelectorAll('.txt > :is(.pr,.rent)')].find(e => e.offsetParent), b = q.getBoundingClientRect(), a = t && t.getBoundingClientRect(); return t ? a.bottom <= b.bottom + 1 && a.top >= b.top : null; }).filter(x => x !== null));
+  expect(r.length).toBeGreaterThan(20); expect(r.every(Boolean)).toBe(true);
+});
+
+test('点回合条上的玩家：他的信息从底部升起，不离开棋盘', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?demo=board');
+  const side = page.locator('#side'), tb = page.locator('#center .turnbar .tb');
+  await tb.nth(1).click();
+  await expect(side).toHaveClass(/popen/); await expect(side.locator('.pl:visible')).toHaveCount(1); await expect(side.locator('.pl:visible .pnm')).toHaveText('虫虫');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.evaluate(() => render()); await expect(side.locator('.pl:visible')).toHaveCount(1);   // 别人走棋重画时还在
+  await tb.nth(2).click(); await expect(side.locator('.pl:visible .pnm')).toHaveText('Damo');
+  await page.mouse.click(195, 150); await expect(side).not.toHaveClass(/popen/); await expect(page.locator('#sqpop')).toHaveCount(0);   // 点外面只收起
+  await tb.nth(1).click(); await side.getByRole('button', { name: '关闭', exact: true }).click(); await expect(side).not.toHaveClass(/popen/);
+  await tb.nth(1).click(); await page.keyboard.press('Escape'); await expect(side).not.toHaveClass(/popen/);
+  await tb.nth(1).click(); await side.locator('.pl:visible .ledbtn').click(); await expect(page.locator('#vmodal')).toBeVisible(); await expect(side).not.toHaveClass(/popen/);
 });

@@ -5812,5 +5812,15 @@
  "拿不准就选它。被 Health 事件打中会背上技术债，每季度还出一次财报；头两轮有保护，不会一上来就被收垮。": "Not sure? Pick this. Getting hit by a Health event leaves you with tech debt, and there's an earnings report every quarter. You're protected for the first two rounds, so nobody gets wiped out right away.",
  "更多": "More",
  "更多操作": "More actions",
- "有主的格子底边是主人的颜色。停在哪一格，棋盘中间那张卡片会写这次要付多少，整套架构的会注明联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看价格、过路费和高可用类型。": "On an owned square, the bar along the bottom edge is the owner's color. The card in the middle of the board says how much you pay for the square you landed on, and notes combined rent for full architectures: landing on any part charges the rent of the whole set added together. Tap any square to see its price, rent, and high-availability type."
+ "有主的格子底边是主人的颜色。停在哪一格，棋盘中间那张卡片会写这次要付多少，整套架构的会注明联合收费：落在架构里任一块，都按整套服务的过路费加起来收。点任意格子能看价格、过路费和高可用类型。": "On an owned square, the bar along the bottom edge is the owner's color. The card in the middle of the board says how much you pay for the square you landed on, and notes combined rent for full architectures: landing on any part charges the rent of the whole set added together. Tap any square to see its price, rent, and high-availability type.",
+ "打满后按估值排名": "Ranked by valuation when rounds run out",
+ "到时间按估值排名": "Ranked by valuation when time is up",
+ "轮": "rounds",
+ "分钟": "min",
+ "减少轮数": "Fewer rounds",
+ "增加轮数": "More rounds",
+ "减少分钟数": "Fewer minutes",
+ "增加分钟数": "More minutes",
+ "帮助和设置": "Help and settings",
+ "玩家信息": "Player info"
 }

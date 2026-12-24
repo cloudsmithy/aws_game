@@ -87,7 +87,6 @@ th{color:var(--mut);font-weight:700;font-size:12px;background:var(--surface-soft
 
 .sec h5{margin:0 0 8px;font-weight:700}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr)}
-.tiles:has(#winRounds){grid-template-columns:repeat(2,1fr)}
 .tile{position:relative;display:block;background:var(--surface);cursor:pointer}
 .tile::before{content:'';position:absolute;left:12px;top:14px;width:14px;height:14px;border-radius:50%;border:2px solid #7d8998;background:var(--surface)}
 .tile>input[type=radio]{position:absolute;opacity:0;pointer-events:none}
@@ -112,7 +111,6 @@ th{color:var(--mut);font-weight:700;font-size:12px;background:var(--surface-soft
 .switch:has(>input:disabled){cursor:default}
 .switch input:disabled+.tg{opacity:.6}
 /* 学习模式不限轮数：轮数上限那格灰掉 */
-.tile:has(>#winRounds:disabled){cursor:default;opacity:.55}
 .switch .tg{width:32px;height:18px;border-radius:999px;background:#7d8998;position:relative;flex:none}
 .switch .tg::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:transform .15s}
 .switch input:checked+.tg{background:var(--blue)}
@@ -704,7 +702,6 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:80px}
 
 .tile:has(>input:checked)::before{border-width:5px}
 .tile.ck:has(>input:checked)::before{border-width:2px}
-.tiles.win,.tiles.win:has(#winRounds){grid-template-columns:repeat(3,1fr)}
 .tiles.np{grid-template-columns:repeat(3,1fr)}
 /* 多人（超过 4 人）：开关和不推荐的说明在人数格下面；打开后 2…12 人一排排小格子（选择器多一个 class，压过手机上一列、平板上三列的写法） */
 #npMore{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:10px}
@@ -714,7 +711,7 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:80px}
 .tiles.np.more{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
 .tiles.np.more b{white-space:nowrap}
 @media (max-width:1220px){#setup{grid-template-columns:1fr;justify-items:center}.hero{max-width:660px;width:100%}}
-@media (max-width:700px){.tiles.win,.tiles.win:has(#winRounds){grid-template-columns:1fr}#setup{grid-template-columns:1fr}.setup-box{min-width:0}.hero .flow .node:nth-child(n+7){display:none}}
+@media (max-width:700px){#setup{grid-template-columns:1fr}.setup-box{min-width:0}.hero .flow .node:nth-child(n+7){display:none}}
 
 /* ===== UI/UX 润色 ===== */
 /* 棋盘格：计费类型在文字流里，最小字号 */
@@ -3022,13 +3019,10 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .modeinfo p{margin:0}
 .modeinfo .mf{margin-top:4px;font-size:13px;color:var(--mut)}
 @media (max-width:560px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.mo:nth-child(4){border-left:0}.mo:nth-child(n+4){border-top:1px solid var(--line)}}
-/* 封面上的版本号 */
-.hero .cr-ver{padding:0;border:0;background:none;min-height:0;color:#ffb266;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 /* 开局页小处：座位两列分开、按钮直角、一行放得下的不折 */
 .names{column-gap:24px}
 .ugbar span{text-wrap:balance}
 .mpbtns button{border-radius:2px}
-.hero .credit .cr-h:has(.cr-ver){margin-top:6px}
 .svc-intro .sv-gal a{color:var(--blue)}
 @media (max-width:560px){
   #setup .tiles.dlc:not(.np) .tile{grid-template-columns:minmax(0,1fr)}
@@ -3061,6 +3055,73 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .box.trd .trsum b{display:block}
 .box.trd .trsum span{overflow-wrap:anywhere}
 @media (max-width:560px){.box.trd .inps,.box.trd .trsum{column-gap:14px}.box.trd label.cb{gap:6px;font-size:13px}}
+/* ===== 主页：必选在前、可选收起，各区间距统一 ===== */
+body:has(#setup:not([hidden])){background:#0f1724}
+.setup-head{margin-bottom:4px}
+.setup-head h2{font-size:26px}
+.sec{padding:20px 0}
+.sec h5{font-size:16px}
+.modeinfo .mf{line-height:1.5}
+/* DLC 默认收起；选过的话标题上有个数 */
+.dlcsec>summary h5{padding-bottom:0}
+.dlcsec>summary::after{margin-bottom:4px}
+.dlcsec[open]>summary::after{margin-bottom:-4px}
+.dlcsec[open]>summary{margin-bottom:12px}
+.dlcsec>summary:hover h5{color:var(--blue)}
+.ugbar{margin:0;padding:12px 14px}
+.ugbar span{text-wrap:pretty}
+/* 底栏：摘要让位，「开始游戏」永远在同一行最右 */
+@media (min-width:701px){
+  .setup-box>.actbar{flex-wrap:nowrap}
+  .actbar .sum{flex:1 1 0}
+  .actbar button{flex:none;white-space:nowrap}
+  .actbar button:not(.pri){padding:0 16px}
+}
+.actbar .pri{min-width:132px}
+/* 宽屏：封面和表单靠在一起、整体居中 */
+@media (min-width:1221px){#setup{grid-template-columns:minmax(0,700px) minmax(520px,660px);gap:clamp(40px,calc(14vw - 170px),80px);justify-content:center;align-items:start}html[lang=en] .hero .top{top:44px}}
+/* 平板和窄窗口：表单紧跟封面，关于和免责声明放到最后 */
+@media (min-width:600px) and (max-width:1220px),(max-width:1220px) and (orientation:landscape){
+  #setup{display:flex;flex-direction:column;align-items:center;gap:0}
+  .hero{display:contents}
+  .hero>*,.hero .lead{box-sizing:border-box;width:100%;max-width:660px}
+  .hero .top{position:static;height:0;justify-content:flex-end;align-items:flex-start}
+  .setup-box{order:1;margin-top:28px;box-sizing:border-box;max-width:660px}
+  .hero .credit{order:2}
+}
+/* 平板竖着：首屏就有表单和底栏，封面那排按钮重复了 */
+@media (min-width:600px) and (max-width:1220px) and (min-height:900px) and (orientation:portrait){.hero .cta{display:none}}
+
+/* 胜利条件：和难度同一种连排格子，名字、说明、数字各占一行；数字带加减，没勾的数字变淡 */
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--control-border);background:var(--surface)}
+.wi{display:flex;flex-direction:column;min-width:0}
+.wi+.wi{border-left:1px solid var(--line)}
+.wi>label{flex:1;display:grid;grid-template-columns:18px minmax(0,1fr);align-content:start;gap:4px 8px;padding:12px 12px 10px;cursor:pointer}
+.wi>label>input{grid-row:1;width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue);cursor:inherit}
+.wi>label>b{font-size:14px;line-height:20px}
+.wi>label>span{grid-column:2;font-size:13px;line-height:1.5;color:var(--mut);text-wrap:pretty}
+.wn{display:flex;align-items:center;padding:0 12px 12px 38px}
+.wn button{flex:none;width:32px;height:32px;min-height:0;padding:0;border:1px solid var(--control-border);border-radius:0;font-size:17px;font-weight:400;line-height:1}
+.wn input{width:52px!important;height:32px;box-sizing:border-box;margin:0 -1px;padding:0 2px!important;border:1px solid var(--control-border);border-radius:0;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.wn input::-webkit-inner-spin-button,.wn input::-webkit-outer-spin-button{appearance:none;margin:0}
+.wn :is(input,button):focus-visible{position:relative;z-index:1}
+.wn em{margin-left:8px;font-style:normal;font-size:13px;color:var(--ink2);white-space:nowrap}
+.wi:hover{background:var(--surface-soft)}
+.wi:has(>label>input:checked){background:var(--info-bg);box-shadow:inset 0 0 0 2px var(--blue)}
+.wi:not(:has(>label>input:checked)) .wn :is(input,em){color:var(--mut)}
+.wi:has(>label>input:disabled){opacity:.55}
+.wi:has(>label>input:disabled)>label{cursor:default}
+@media (max-width:700px){
+  .wins{grid-template-columns:minmax(0,1fr)}
+  .wi{flex-direction:row;align-items:center}
+  .wi+.wi{border-left:0;border-top:1px solid var(--line)}
+  .wi>label{padding-right:8px}
+  .wn{flex:none;padding:8px 12px 8px 0}
+  .wn button{width:40px;height:44px}
+  .wn input{width:46px!important;height:44px;font-size:16px}
+  .wn em{min-width:2em}
+}
+@media (max-width:359px){.wi:has(.wn){flex-direction:column;align-items:stretch}.wn{padding:0 12px 12px 38px}}
 /* ===== 竖屏手机（宽不到 600）：对局一屏放下，弹窗贴底，开局页先出表单。和 ui/10-modal.js 的 TALL_MQ 同一条 ===== */
 .sq{grid-row:var(--br);grid-column:var(--bc)}
 @media (max-width:599px) and (orientation:portrait){
@@ -3116,7 +3177,15 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
   .msheet .row.more button{width:100%;min-height:44px;white-space:normal;line-height:1.25}
   .msheet .cright{margin:0!important;padding:0!important;border:0!important;max-width:none!important}
   .msheet .lastcard{margin-top:14px}
-  .msheet .c-head{display:block;margin-top:14px;padding:14px 0 0!important;border-top:1px solid var(--line2);margin-bottom:0}
+  .msheet .c-head{display:block;margin:0;padding:4px 0 0!important;border:0}
+  .msheet .todo>span:first-child:not(.full){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .msheet .todo.dim{display:none}   /* 只是提示、没有按钮的行不占地方 */
+  .mhelp{margin-top:12px;border-top:1px solid var(--line2)}
+  .mhelp>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;font-weight:700;list-style:none;cursor:pointer}
+  .mhelp>summary::-webkit-details-marker{display:none}
+  .mhelp>summary::after{content:'▸';color:var(--mut)}
+  .mhelp[open]>summary::after{content:'▾'}
+  .mhelp:not([open])>.c-head{display:none!important}
   .msheet .gm{top:auto;bottom:calc(100% + 4px);max-height:50vh;overflow-y:auto}
   /* 底栏：左边「更多」，右边主按钮 */
   #mbar .mmore{order:-1;flex:0 0 auto;min-width:76px;padding:0 14px}
@@ -3125,6 +3194,13 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
   #mbar:has(>button:nth-child(4)){grid-template-columns:auto repeat(2,minmax(0,1fr))}
   #mbar:has(>button:nth-child(3))>button:first-child{order:-2}
   #side{padding:0 8px 8px;box-sizing:border-box}
+  /* 点回合条上的玩家：他的卡从底部升起来，别人的卡和日志先藏着；外面那圈暗色是阴影 */
+  #side.popen{display:block!important;position:fixed;left:0;right:0;bottom:var(--mbar-h,66px);z-index:6;width:auto!important;max-height:calc(100vh - var(--mbar-h,66px) - 72px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 0 8px;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 0 0 200vmax rgba(15,23,36,.45);outline:0}
+  #side.popen .plist{display:block!important;max-height:none!important;overflow:visible!important;padding:0}
+  #side.popen :is(.logpanel,.pl:not(.pon)){display:none!important}
+  #side.popen .pl{margin:0;border:0!important;box-shadow:none!important}
+  .pshead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 14px;background:var(--surface);border-bottom:1px solid var(--line2);font-size:14px}
+  .pshead button{min-height:40px}
   /* 弹窗贴底、占满宽，按钮等宽 */
   .modal:not(.min){align-items:flex-end;padding:0}
   .modal:not(.min)>.box{max-width:none!important;max-height:calc(100vh - 40px);border:0;border-radius:14px 14px 0 0}
@@ -3149,6 +3225,8 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
   .hero .learn-links{margin-top:8px;margin-bottom:12px}
   .setup-box{order:1}
   .hero .credit{order:2;margin-top:20px;margin-bottom:24px}
+  .setup-head h2{font-size:22px}
+  .actbar .pri{min-width:0}
   .sec h5.h5sw>.h5ctl{margin-left:0;width:100%;justify-content:space-between}
   .setup-head{align-items:center}
   .ugbar{flex-wrap:nowrap;align-items:center;padding:10px 12px}
@@ -3162,11 +3240,12 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
   @media (max-width:599px) and (orientation:portrait){
     #board{--room:calc(100svh - var(--mbar-h,66px) - 58px)}
     .modal:not(.min)>.box{max-height:calc(100svh - 40px)}
-    #center.mopen>.msheet{max-height:calc(100svh - var(--mbar-h,66px) - 72px)}
+    #center.mopen>.msheet,#side.popen{max-height:calc(100svh - var(--mbar-h,66px) - 72px)!important}
   }
 }
-/* 格子够高（一般手机竖屏）：图标下面写买价或过路费 */
-@media (max-width:599px) and (min-width:360px) and (min-height:720px) and (orientation:portrait){
+/* 格子够高（一般手机竖屏）：图标下面写买价或过路费；浏览器地址栏占掉一截时（可见高 620–720）图标缩小一点让出位置 */
+@media (max-width:599px) and (min-width:360px) and (min-height:620px) and (max-height:719px) and (orientation:portrait){#board .sq:not(.corner) :is(.art img.awsi){width:calc(var(--cw) * .56)!important;height:calc(var(--cw) * .56)!important}}
+@media (max-width:599px) and (min-width:360px) and (min-height:620px) and (orientation:portrait){
   #board .sq:not(.corner)>.txt{display:flex!important;align-items:center;padding:0;line-height:1}
   #board .sq>.txt>*{display:none!important}
   #board .sq>.txt>:is(.pr,.rent){display:block!important;margin:1px 0 0;padding:0;border:0;background:none;font-size:10px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
@@ -3192,11 +3271,10 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
 <div id="setup">
   <section class="hero" id="hero"></section>
   <div class="setup-box">
-    <div class="ugbar"><div><b>UG 活动局</b><span>线下活动用：娱乐模式 + 边玩边答题，打 12 轮或 30 分钟（先到为准），4 人一桌</span></div><button type="button" data-act="ugPreset">一键开局</button></div>
     <div class="setup-head"><h2>新建一局</h2></div>
     <div id="resume"></div>
     <div class="sec">
-      <h5 class="h5sw">玩家<span class="h5ctl"><label class="switch hsw" title="开局每人发 3 张角色卡，自己挑一张；挑走的别人拿不到。不勾就随机分"><input type="checkbox" id="rolePick"><span class="tg"></span><b>三选一挑角色</b><span class="muted">不开就随机分</span></label><button type="button" class="sm" data-act="playerGallery" title="所有角色卡：起始资金、能力、弱点、专属技能">玩家图鉴</button></span></h5>
+      <h5 class="h5sw" role="heading" aria-level="3">玩家<span class="h5ctl"><label class="switch hsw" title="开局每人发 3 张角色卡，自己挑一张；挑走的别人拿不到。不勾就随机分"><input type="checkbox" id="rolePick"><span class="tg"></span><b>三选一挑角色</b><span class="muted">不开就随机分</span></label><button type="button" class="sm" data-act="playerGallery" title="所有角色卡：起始资金、能力、弱点、专属技能">玩家图鉴</button></span></h5>
       <div class="tiles np">
         <label class="tile"><input type="radio" name="np" value="2" data-act-change="renderNames"><b>2 人</b></label>
         <label class="tile"><input type="radio" name="np" value="3" checked data-act-change="renderNames"><b>3 人</b></label>
@@ -3206,7 +3284,7 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
       <div class="names" id="names"></div>
     </div>
     <div class="sec">
-      <h5 class="h5sw">难度<span class="h5ctl"><label class="switch hsw" title="付过路费、买服务时先答一道亚马逊云科技的题，答对就打折；难度选「学习模式」会自动打开"><input type="checkbox" id="learn"><span class="tg"></span><b>边玩边答题</b></label><label class="mulrow hmul" title="Health 卡和 re:Invent 卡上的金额（领钱、罚款）都乘这个倍率；每轮随机是每一轮在 0.5–2 倍之间换一次"><b>卡牌倍率</b><select id="cmul" aria-label="卡牌倍率"><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="rand">每轮随机</option></select></label></span></h5>
+      <h5 class="h5sw" role="heading" aria-level="3">难度<span class="h5ctl"><label class="switch hsw" title="付过路费、买服务时先答一道亚马逊云科技的题，答对就打折；难度选「学习模式」会自动打开"><input type="checkbox" id="learn"><span class="tg"></span><b>边玩边答题</b></label><label class="mulrow hmul" title="Health 卡和 re:Invent 卡上的金额（领钱、罚款）都乘这个倍率；每轮随机是每一轮在 0.5–2 倍之间换一次"><b>卡牌倍率</b><select id="cmul" aria-label="卡牌倍率"><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="rand">每轮随机</option></select></label></span></h5>
       <div class="modes" role="radiogroup" aria-label="难度">
         <label title="只留 20 个常用服务，其余变成盲盒格；经过起点、掷出对子都送卡；没有技术债和下线；默认 10 轮" class="mo"><input type="radio" name="diff" value="party"><b>娱乐模式</b></label>
         <label title="基础规则、卖回亚马逊云科技、运行费与请求费、维护窗口与复盘、Spot 购买" class="mo"><input type="radio" name="diff" value="basic"><b>入门局</b></label>
@@ -3218,22 +3296,23 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
       <div class="modeinfo" id="modeInfo" aria-live="polite"></div>
     </div>
     <div class="sec">
-      <h5>胜利条件<span class="muted" title="经典胜利（只剩一个人没破产）一直生效；不勾轮数上限也最多打 50 轮，打满按估值排名（学习模式不限轮数）">可以多选，谁先达成谁赢；只剩一人没破产也直接赢</span></h5>
-      <div class="tiles win">
-        <label class="tile ck"><input type="checkbox" id="winWA"><b>Well-Architected</b><span>谁先凑齐六大支柱谁赢；难度越高每条要的分越多</span></label>
-        <label class="tile ck"><input type="checkbox" id="winRounds" checked><b>轮数上限</b><span>打满 <input type="number" id="rounds" inputmode="numeric" value="15" min="5" max="50" aria-label="轮数"> 轮按估值排名</span></label>
-        <label class="tile ck"><input type="checkbox" id="winTimed"><b>限时</b><span><input type="number" id="minutes" inputmode="numeric" value="90" min="5" max="600" aria-label="分钟数"> 分钟到了按估值算分</span></label>
+      <h5 role="heading" aria-level="3">胜利条件<span class="muted" title="经典胜利（只剩一个人没破产）一直生效；不勾轮数上限也最多打 50 轮，打满按估值排名（学习模式不限轮数）">可以多选，谁先达成谁赢；只剩一人没破产也直接赢</span></h5>
+      <div class="wins">
+        <div class="wi"><label><input type="checkbox" id="winWA"><b>Well-Architected</b><span>谁先凑齐六大支柱谁赢；难度越高每条要的分越多</span></label></div>
+        <div class="wi"><label><input type="checkbox" id="winRounds" checked><b>轮数上限</b><span>打满后按估值排名</span></label><span class="wn"><button type="button" data-act="stepNum" data-arg="rounds,-1" aria-label="减少轮数">−</button><input type="number" id="rounds" inputmode="numeric" value="15" min="5" max="50" aria-label="轮数"><button type="button" data-act="stepNum" data-arg="rounds,1" aria-label="增加轮数">+</button><em>轮</em></span></div>
+        <div class="wi"><label><input type="checkbox" id="winTimed"><b>限时</b><span>到时间按估值排名</span></label><span class="wn"><button type="button" data-act="stepNum" data-arg="minutes,-5" aria-label="减少分钟数">−</button><input type="number" id="minutes" inputmode="numeric" value="90" min="5" max="600" aria-label="分钟数"><button type="button" data-act="stepNum" data-arg="minutes,5" aria-label="增加分钟数">+</button><em>分钟</em></span></div>
       </div>
     </div>
     <div class="sec mp">
-      <h5 class="h5sw">联机<span class="muted">可选：各用各的电脑或手机，画面实时同步</span><span class="h5ctl"><button type="button" class="sm icotxt" data-act="mpNetDialog" title="连不上时先在两台设备上各测一次：信令服务器、点对点、公网地址、中继"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>联机设置和测试</button></span></h5>
+      <h5 class="h5sw" role="heading" aria-level="3">联机<span class="muted">可选：各用各的电脑或手机，画面实时同步</span><span class="h5ctl"><button type="button" class="sm icotxt" data-act="mpNetDialog" title="连不上时先在两台设备上各测一次：信令服务器、点对点、公网地址、中继"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>联机设置和测试</button></span></h5>
       <div class="mprow"><div id="mpbox" class="mpbtns"><button data-act="mpUI" data-arg="host">创建房间</button><button data-act="mpUI" data-arg="join">加入房间</button></div></div>
     </div>
-    <details class="sec dlcsec" id="dlcSec" open>
-      <summary><h5>DLC 扩展包<span class="muted">可选，可以多选；每个包加一套规则、卡牌和题目</span><span class="dlcn" id="dlcAll" hidden></span></h5></summary>
+    <details class="sec dlcsec" id="dlcSec">
+      <summary><h5 role="heading" aria-level="3">DLC 扩展包<span class="muted">可选，可以多选；每个包加一套规则、卡牌和题目</span><span class="dlcn" id="dlcAll" hidden></span></h5></summary>
       <div class="dlctabs" role="tablist" aria-label="DLC 分类" id="dlcTabs"></div>
       <div class="tiles dlc" id="dlcTiles" role="tabpanel" data-cat="play" aria-labelledby="dlct-play"></div>
     </details>
+    <div class="ugbar"><div><b>UG 活动局</b><span>线下活动用：娱乐模式 + 边玩边答题，打 12 轮或 30 分钟（先到为准），4 人一桌</span></div><button type="button" data-act="ugPreset">一键开局</button></div>
     <div class="btns end actbar"><span class="sum" id="setupSum" aria-live="polite"></span><button class="lg" data-act="practice" title="不玩棋盘，只刷题；答错的进错题本">刷题模式</button><button class="lg" data-act="showManual">先看玩法</button><button class="pri lg" id="startBtn" data-act="startFromSetup">开始游戏</button></div>
   </div>
 </div>

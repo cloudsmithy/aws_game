@@ -22,8 +22,8 @@ import { edpDialog, quizAll, quizChallenge, trade, tradeFor } from '../engine/25
 import { repKey, repSt, repTab } from '../ui/26c-report.js';
 import { showReport } from '../ui/26f-over-screens.js';
 import { learnLinksHtml, showManual } from '../ui/26e-manual.js';
-import { fmtTime, tallFlip, tallMore } from '../ui/27c-center.js';
-import { jumpPl, render, togglePl, toggleRole } from '../ui/27d-side.js';
+import { fmtTime, tallFlip, tallHelp, tallMore } from '../ui/27c-center.js';
+import { closePl, jumpPl, render, togglePl, toggleRole } from '../ui/27d-side.js';
 import { closeSqPop, gallery, showSquare, showSquareFull, themeControl } from '../ui/27e-square-gallery.js';
 import { DLC_TABS, backToSetup, confirmNew, dlcCat, dlcCounts, endNow, maybeTour, playerGallery, quitGame, renameDialog, renderNames, resumeGame, setupRestore, setupSum, staleTab, startFromSetup, toast } from '../ui/28-setup-save.js';
 import { botMain } from '../dev/29-bot.js';
@@ -32,7 +32,7 @@ import { demo } from '../dev/31-demo.js';
 import { toggleSfx } from '../ui/32-sfx.js';
 import { hellDlc } from '../rules/35-modes.js';
 import { toggleAiPause } from '../engine/36-ai.js';
-import { BOSS, showVersion, toggleBoss, verNo } from '../ui/39-bosskey.js';
+import { BOSS, toggleBoss } from '../ui/39-bosskey.js';
 import { sigInit } from '../net/40a-signal.js';
 import { MP } from '../net/40-host-sync.js';
 import { mpHostName, mpNetDialog, mpNetTest, mpSigSave, mpTurnSave, mpUI } from '../net/42-setup.js';
@@ -49,12 +49,12 @@ Object.assign(ACTS, {
   startFromSetup: () => startFromSetup(), showManual: () => showManual(), playerGallery: () => playerGallery(), practice: () => practice(), ugPreset: () => ugPreset(),
   renderNames: () => renderNames(), resumeGame: () => resumeGame(), mpNetDialog: () => mpNetDialog(), mpUI: (el, e, a) => mpUI(a),
   scrollToSetup: () => document.querySelector('.setup-box').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
-  showLetter: el => showLetter(el), showVersion: () => showVersion(), closeLetter: () => closeLetter(),
+  showLetter: el => showLetter(el), closeLetter: () => closeLetter(),
   // 跳到操作按钮 / 玩家栏（读屏和键盘用的跳转链接）
   skipToMain: () => { const t = mainBtn() || [...document.querySelectorAll('#center .stage button, #mbar button')].find(canFocus); if (t) t.focus(); },
   skipToSide: () => { const t = [...document.querySelectorAll('#side .plt, #side .svc, #side button')].find(canFocus); if (t) t.focus(); },
   // 对局：主按钮、更多操作、菜单
-  tallMore: () => tallMore(), doRoll: () => doRoll(), endTurn: () => endTurn(), jailAct: (el, e, a) => jailAct(a), toggleAiPause: () => toggleAiPause(), 'MP.aipause': () => MP.send(MP.hostConn, { t: 'aipause' }),
+  tallMore: () => tallMore(), tallHelp: el => tallHelp(el), closePl: () => closePl(), stepNum: (el, e, a) => stepNum(a), doRoll: () => doRoll(), endTurn: () => endTurn(), jailAct: (el, e, a) => jailAct(a), toggleAiPause: () => toggleAiPause(), 'MP.aipause': () => MP.send(MP.hostConn, { t: 'aipause' }),
   uiAction: (el, e, a) => { const f = UI_ACTS[a]; if (f) uiAction(f); else console.error('unknown uiAction', a); },
   backToSetup: () => backToSetup(), toHome: () => { location.href = homeUrl(); }, showReport: () => showReport(), endNow: () => endNow(),
   gallery: () => gallery(), maybeTour: (el, e, a) => maybeTour(a === 'true'), keysHelp: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })),
@@ -99,9 +99,9 @@ function renderHero() {
       <div class="cats">${cats}</div></div>
     <div class="cta"><button class="pri twin" data-act="startFromSetup" title="${_t(5137, "按下面表单当前的设置直接开局")}">${_t(5138, "开始游戏")}</button><button class="ondark" data-act="scrollToSetup">${_t(5139, "自定义设置")}</button><button class="ondark twin" data-act="showManual">${_t(5140, "先看玩法")}</button><button class="ondark" data-act="playerGallery" title="${_t(5141, "所有角色卡：起始资金、能力、弱点、专属技能")}">${_t(4694, "玩家图鉴")}</button></div>
     <div class="learn-links"><span>${_t(5691, "学习资料")}</span>${learnLinksHtml('ondark')}</div>
-    <div class="credit"><div class="cr-h">${_t(5142, "<span class=\"cr-k\">关于</span>")}<button type="button" class="cr-letter" data-act="showLetter"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m3 5.5 7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${_t(5143, "作者寄语")}</button></div><div class="cr-h"><span class="cr-k">${_t(364, "版本")}</span><button type="button" class="cr-ver" data-act="showVersion">${verNo()}</button></div><div class="cr-h cr-repo">${_t(5144, "<span class=\"cr-k\">项目地址</span><a href=\"https://github.com/cloudsmithy/aws_game\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="cr-h cr-fb">${_t(5145, "<span class=\"cr-k\">反馈</span><span>规则有疑问、游戏有 bug，都可以在这里反馈给我们：<a class=\"cr-url\" href=\"https://github.com/cloudsmithy/aws_game/issues\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game/issues")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></div><div class="cr-disc" role="note"><div class="cr-h">${_t(5146, "<span class=\"cr-k\">免责声明</span>")}<div class="cr-ps"><p>${DISC_GENAI.replace(_tr(4542, "^免责声明：", ""), '')}</p><p>${_tf(5147, "备注：{$0}{$1}", DISC_PRICE, DISC_PLAY)}</p></div></div></div></div>`;
+    <div class="credit"><div class="cr-h">${_t(5142, "<span class=\"cr-k\">关于</span>")}<button type="button" class="cr-letter" data-act="showLetter"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m3 5.5 7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${_t(5143, "作者寄语")}</button></div><div class="cr-h cr-repo">${_t(5144, "<span class=\"cr-k\">项目地址</span><a href=\"https://github.com/cloudsmithy/aws_game\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="cr-h cr-fb">${_t(5145, "<span class=\"cr-k\">反馈</span><span>规则有疑问、游戏有 bug，都可以在这里反馈给我们：<a class=\"cr-url\" href=\"https://github.com/cloudsmithy/aws_game/issues\" target=\"_blank\" rel=\"noopener noreferrer\">github.com/cloudsmithy/aws_game/issues")}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></div><div class="cr-disc" role="note"><div class="cr-h">${_t(5146, "<span class=\"cr-k\">免责声明</span>")}<div class="cr-ps"><p>${DISC_GENAI.replace(_tr(4542, "^免责声明：", ""), '')}</p><p>${_tf(5147, "备注：{$0}{$1}", DISC_PRICE, DISC_PLAY)}</p></div></div></div></div>`;
 }
-TALL_MQ.addEventListener('change', tallFlip);   // 手机转屏：棋盘中间换一套排法
+TALL_MQ.addEventListener('change', () => { closePl(); tallFlip(); });   // 手机转屏：棋盘中间换一套排法
 renderHero();
 renderNames();
 sigInit();   // 读网站给的默认信令服务器（docker compose 自建部署有 peer-config.json；GitHub Pages 没有，走公共）
@@ -147,7 +147,7 @@ function studyTiles(on) {
   const learn = $('#learn');
   if (on && !STUDY_AUTO) { STUDY_AUTO = { learn: learn.checked }; learn.checked = true; }
   else if (!on && STUDY_AUTO) { learn.checked = STUDY_AUTO.learn; STUDY_AUTO = null; }
-  learn.disabled = $('#winRounds').disabled = $('#rounds').disabled = on;
+  learn.disabled = on; $('#winRounds').closest('.wi').querySelectorAll('input,button').forEach(x => { x.disabled = on; });
 }
 function renderDlcTiles() {
   const box = $('#dlcTiles'), keep = new Map([...box.querySelectorAll('input')].map(x => [x.value, [x.checked, x.disabled, x.parentElement.classList.contains('lock')]])), cat = box.dataset.cat;
@@ -164,6 +164,16 @@ renderDlcTiles();
 $('#dlcTabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) dlcTab(b.dataset.cat); });
 $('#dlcTabs').addEventListener('keydown', e => { const bs = [...document.querySelectorAll('#dlcTabs [role=tab]')], k = bs.indexOf(document.activeElement), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (k < 0 || !d) return; e.preventDefault(); dlcTab(bs[(k + d + bs.length) % bs.length].dataset.cat, true); });
 $('#dlcTiles').addEventListener('change', dlcCounts);
+// 胜利条件的数字：改了就等于选了这条；加减按 5、10、15 对齐（分钟），离开输入框时夹回允许的范围
+function stepNum(a) {
+  const [id, d] = a.split(','), n = $('#' + id), k = Math.abs(+d), v = Math.min(+n.max, Math.max(+n.min, +d > 0 ? (Math.floor(+n.value / k) + 1) * k : (Math.ceil(+n.value / k) - 1) * k));
+  n.value = v; n.dispatchEvent(new Event('input', { bubbles: true }));
+}
+[['#rounds', '#winRounds'], ['#minutes', '#winTimed']].forEach(([n, c]) => {
+  const el = $(n);
+  el.addEventListener('input', () => { $(c).checked = true; });
+  el.addEventListener('change', () => { el.value = Math.min(+el.max, Math.max(+el.min, Math.round(+el.value) || +el.defaultValue)); });
+});
 $('#setup').addEventListener('input', setupSum); $('#setup').addEventListener('change', setupSum); setupSum();
 // 底栏的「开始游戏」露出一半以上就给 hero 加 dup：手机上两组按钮常在同一屏；平板和矮屏手机首屏看不到底栏，hero 的按钮照常显示
 if (window.IntersectionObserver) new IntersectionObserver(([e]) => $('#hero').classList.toggle('dup', e.intersectionRatio > .5), { threshold: [0, .5, 1] }).observe($('#startBtn'));
@@ -205,6 +215,7 @@ else if (DEMO) demo(DEMO);
 else {
   resumeBtn();
   setupRestore();   // 从「再来一局」「新游戏」回来的：填回上一局的开局设置（?ug=1 的一键开局在后面，照样盖过它）
+  $('#dlcSec').open = !!document.querySelector('#dlcTiles input:checked');   // 上一局选过 DLC 才展开，不然收着
   // ?ug=1：活动现场打开就开局。开完把 ug 从地址栏去掉（别的参数留着）：误按刷新、手机回收标签页再加载时回到开局页点「继续上一局」，不会又自动开一局把存档盖掉
   if (new URLSearchParams(location.search).get('ug')) { ugPreset(); try { const u = new URL(location.href); u.searchParams.delete('ug'); history.replaceState(null, '', u); } catch (e) { } }
 }
