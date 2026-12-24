@@ -16,7 +16,7 @@ export function langMenu(btn) {
   m = document.createElement('div'); m.id = 'langmenu'; m.setAttribute('role', 'menu');
   m.innerHTML = LANGS.map(l => `<button type="button" role="menuitemradio" aria-checked="${l.code === LANG}" lang="${l.code === 'zh' ? 'zh-CN' : l.code}" data-code="${l.code}"><span>${l.name}</span>${l.code === LANG ? '<i aria-hidden="true">✓</i>' : ''}</button>`).join('');
   document.body.appendChild(m);
-  const r = btn.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 4) + 'px'; m.style.left = Math.round(Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth))) + 'px';
+  const r = btn.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 4 + m.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - 4 - m.offsetHeight) : r.bottom + 4) + 'px'; m.style.left = Math.round(Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth))) + 'px';
   btn.setAttribute('aria-expanded', 'true');
   const out = e => { if (!m.contains(e.target) && !btn.contains(e.target)) m._close(); };
   const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); m._close(); if (btn.isConnected) btn.focus(); } };

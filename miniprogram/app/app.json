@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/home/home", "pages/game/game", "pages/guide/guide"],
+  "window": { "navigationBarTitleText": "云上大亨", "navigationBarBackgroundColor": "@nav", "navigationBarTextStyle": "white", "backgroundColor": "@bg", "backgroundTextStyle": "@pull" },
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -20,7 +20,8 @@ export async function manage(p, debtMode = false) {
       if (s.upg && !debtMode) {
         const u = upgradeInfo(p, i, i === landHere(p));
         if (u.ok) acts.push(`<button class="sm pri" data-v="up:${i}" data-bw="0.6" title="${esc(lvUpTxt(i, u.next))}" ${p.cash < u.total ? 'disabled' : ''}>${_tf(2987, "升到第 {$0} 级「{$1}」${$2}", u.next, s.upg[u.next - 1][0], u.total)}</button>`);
-        else if (u.why && pr.level < 3) acts.push(`<span class="tagm" title="${u.why}">${_tr(3505, "集齐整组", "").test(u.why) ? _t(3506, "没集齐整组") : u.why}</span>`);
+        else if (u.why && pr.level < 3 && u.why !== _t(2688, "只有落在自己这块服务上才能升级")) acts.push(   // 每一行都会有这句，表下面写一次就够
+          `<span class="tagm" title="${u.why}">${_tr(3505, "集齐整组", "").test(u.why) ? _t(3506, "没集齐整组") : u.why}</span>`);
       }
       if (s.t === 'prop' && !debtMode && ownsGroup(p, s.g)) { const c = capInfo(p, i); if (c.ok) acts.push(_tf(3507, "<button class=\"sm\" data-v=\"cap:{$0}\" data-bw=\"0.4\" {$1}>加 1 个{$2} ${$3}</button>", i, p.cash < c.cost ? 'disabled' : '', capU(s.k), c.cost)); }
       if (pr.spot && !debtMode) { const c = spotConvCost(i); acts.push(_tf(3508, "<button class=\"sm pri\" data-v=\"conv:{$0}\" data-bw=\"0.4\" {$1}>补 ${$2} 转成按需</button>", i, p.cash < c ? 'disabled' : '', c)); }

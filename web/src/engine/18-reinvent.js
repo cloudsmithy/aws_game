@@ -4,15 +4,17 @@ import { UI } from '../core/02b-ui-port.js';
 import { BAL, IX, N, OWNABLE, SQ, capU, lvFull, lvName } from '../rules/03-services.js';
 import { CARDN, CATS, COMBOS, INC, REI, REI_HAND_MAX, comboOpen } from '../rules/04-roles-combos-cards.js';
 import { advanceTo } from '../rules/05-dlc.js';
+import { qPoolS } from '../rules/06-qbank.js';
 import { P, S, cur, hasCombo, inPlay, log, nm, ownedBy, owns, resetProp, sqn } from './07-state.js';
 import { cardAmt, credit, giveTo, pay, withGain } from './08-money.js';
 import { SP_PLANS, billAt, commitsOf, halfAt, halfSave, netWorth, runAfterRI, spActive } from './08c-costs.js';
 import { capInfo, fullBack, svcLeaves, turnKey, upgradeInfo } from './09-rent.js';
+import { askSeat } from './12-quiz.js';
 import { moveSteps } from './13-move.js';
 import { rollDice } from './14-turn.js';
 import { land } from './15-land.js';
 import { drawRei, ensureInc } from './16-deck.js';
-import { aiName, debtCleared, drawIncident, tableOK, voteWho } from './17-health.js';
+import { aiName, canTalk, debtCleared, drawIncident, tableOK, voteWho } from './17-health.js';
 import { chFoes, pickPartner } from './25-trade.js';
 import { ST } from './26b-retro.js';
 import { cardMulBase, isHidden, withCardMul } from '../rules/35-modes.js';
@@ -66,7 +68,7 @@ export function incAll() { return sendIncident('all'); }
 // 和「花钱让对手抽 Health 卡」同价（incSendCost），但不共用每圈一次：每个回合能埋一张（p.buryTurn 记 turnKey）。从 Health 牌堆顶翻几张挑一张扣着，埋在这一回合刚走过的一块服务上（p.path，路过、停下都算；谁的都行、没人买的也行，
 // 一格能叠好几张，谁埋的都行）。场上埋几张不限。谁停在那一格（埋的人自己也算）、结算完那一格以后翻开，照抽到 Health 卡结算（免疫、抵消、甩锅都照旧）。
 // 埋在哪、是哪张只有自己知道：S.traps 只在房主这台是全的，联机推状态时别人的只留 by（net/40c-sync.js 的 stateFor），日志只写花了多少钱。主人出局，他埋的卡收回弃牌堆。
-// 电脑不会埋（全电脑的模拟和以前一模一样）
+// 电脑不弹窗，走 aiBury
 const isSvc = i => SQ[i].t === 'prop' || SQ[i].t === 'util';
 export const trapsOf = p => (S.traps || []).filter(t => t.by === p.id);
 // 能埋的格：这一回合棋子刚走过的服务格（路过的、最后停下的都算；掷骰子、卡牌移动都算），回合一换就清空。
@@ -99,6 +101,10 @@ export async function buryIncident() {
     priv: { title: _tf(5565, "{$0} 在决定埋不埋 Health 卡", p.name), html: _t(5566, "<p>埋在哪一格只有他自己知道。</p>"), buttons: [...opts.map(() => '?'), _t(2465, "取消")] },
     buttons: [...opts.map((id, k) => ({ label: INC[id].n, desc: INC[id].e, value: k })), { label: _t(2465, "取消"), value: -1 }] });
   const k = +c; if (!(k >= 0 && k < opts.length) || !buryOk(p) || !trapCands(p).includes(i) || p.cash < cost || S.inc[k] !== opts[k]) return;
+  await plant(p, i, opts, k, cost);
+}
+// 付钱、把 opts 里第 k 张扣在 i 上，没挑的放回牌堆底
+async function plant(p, i, opts, k, cost) {
   p.buryTurn = turnKey();
   await withCardMul(0, async () => { ST(p).spendMisc = (ST(p).spendMisc || 0) + pay(p, 'bank', cost); });
   const id = opts[k]; S.inc.splice(0, opts.length); S.inc.push(...opts.filter((_, n) => n !== k));
@@ -106,6 +112,15 @@ export async function buryIncident() {
   const hs = S.histSq; S.histSq = null;   // 不记进哪一格的历史：记进去就知道埋在哪了
   try { log(_tf(5567, "💣 {$0} 花 ${$1} 埋了一张 Health 卡", nm(p), cost)); } finally { S.histSq = hs; }
   UI.render();
+}
+// 电脑埋卡：挑对手下一掷最可能停上去的那一格（按两颗骰子的概率），翻 BURY_PICK 张随机挑一张埋。每圈最多埋一张，打不中的概率太高就不埋
+export async function aiBury(p, keep) {
+  const cost = incSendCost(p); if (!buryOk(p) || p.cash - cost < keep || p.aiBuryLap === (p.laps || 0)) return;
+  const hit = i => chFoes(p).reduce((t, o) => { const d = (i - o.pos + N) % N; return t + (o.jail === null && d >= 2 && d <= 12 ? (6 - Math.abs(d - 7)) / 36 : 0); }, 0);
+  const best = trapCands(p).map(i => ({ i, h: hit(i) })).sort((a, b) => b.h - a.h)[0];
+  if (best.h < 0.25) return;
+  ensureInc(BURY_PICK); const opts = S.inc.slice(0, BURY_PICK); if (!opts.length) return;
+  p.aiBuryLap = p.laps || 0; await plant(p, best.i, opts, rnd(opts.length), cost);
 }
 // 停在 i 上的 p 踩没踩中对手埋的卡（land 结算完这一格以后调）
 export async function springTrap(p, i) {
@@ -126,6 +141,9 @@ export function dropTraps(p) { if (!S.traps || !S.traps.length) return; S.traps.
 // 结束时没人踩中的：亮出来写进日志（战报里也列）
 export function trapsLeft() { (S.traps || []).forEach(t => log(_tf(5569, "💣 {$0} 在 {$1} 埋的「{$2}」没人踩中", nm(P(t.by)), sqn(t.sq), INC[t.id].n))); }
 // 卡牌效果都在这层里结算：卡牌倍率（盲盒翻倍时外面已经设好）、收支记在「卡牌」名下、联机弹窗归抽卡的人选。抽卡和打出手牌共用
+// 电脑的 Keynote：把它名下的服务和凑成的架构念出来，投票的人有东西可判
+const aiKeynote = p => { const sv = ownedBy(p).slice(0, 6).map(sqn), cb = COMBOS.filter(c => hasCombo(p, c.id)).map(c => c.n);
+  return `<p class="qbox">${!sv.length ? _tf(5750, "{$0}：我们还没买服务，正在选型。", aiName(p)) : _tf(5751, "{$0}：我们的系统跑在 {$1} 上。", aiName(p), sv.join(_t(349, "、")))}${cb.length ? _tf(5752, "已经搭好的架构：{$0}。", cb.join(_t(349, "、"))) : ''}</p>`; };
 function asCard(p, fn) { const a0 = MP.actor; MP.actor = p.id; return withCardMul(S.cardMul || cardMulBase(), () => withGain('card', fn)).finally(() => { MP.actor = a0; }); }
 // forced：已经定好是哪一张（User Group 活动三选一选中的）；fixed：效果是外面定的、不能挑（盲盒翻倍）。这两种照旧直接亮卡结算
 export function drawReinvent(p, forced, fixed) { return asCard(p, () => drawReinvent0(p, forced, fixed)); }
@@ -231,7 +249,12 @@ async function reiResolve(p, id) {
       if (save <= 0) { p.commits.pop(); p.usedCommit = uc; log(_tf(3279, "{$0} {$1}，签了{$2}，所以没签，改领 ${$3}", nm(p), p.runLaps > 0 && !p.runMul ? _t(3274, "下一圈运行费本来就全免") : h ? _t(3275, "手上的减半卡让下一圈用量不到承诺额") : _t(3276, "能抵扣的运行费太少"), save < 0 ? _tf(3277, "反而多交 ${$0}", -save) : _t(3278, "也省不下钱"), credit(p, 50))); break; }
       log(_tf(3280, "{$0} 签了 1 圈（1 年）Savings Plans：每圈承诺 ${$1}，抵扣原价 ${$2} 的运行费；按现在的用量，下次经过 Startup 扶持少交 ${$3}（之后新买的按原价，卖掉了承诺额照付）", nm(p), amt, b, save)); break; }
     case 5: await advanceTo(p, IX.bedrock); await land(p, { discount: 0.8 }); break;
-    case 6: { const fans = await voteWho(others, _tf(3281, "{$0} 的 Keynote 精彩吗？", p.name), _tf(3282, "<p>{$0} 用 30 秒介绍了自己的公司和架构。觉得精彩就付 ${$1}。</p>", nm(p), cardAmt(50)), _tf(3283, "精彩，付 ${$0}", cardAmt(50)), _t(3284, "一般"), 0.7); fans.forEach(o => pay(o, p, 50)); log(fans.length ? _tf(3285, "{$0} 觉得精彩，各付 {$1} ${$2}", fans.map(nm).join(_t(349, "、")), nm(p), cardAmt(50)) : _tf(3286, "没人觉得精彩，{$0} 没收到钱", nm(p))); break; }
+    case 6: {
+      if (!isAI(p.id) && !canTalk(p)) {   // 台下全是电脑：不用讲给它们听，答一道题
+        if (await askSeat(p, qPoolS(SQ[p.pos]), _tf(5753, "台下都是电脑，不用讲：答对这道题，每位其他玩家付你 ${$0}", cardAmt(50)))) { others.forEach(o => pay(o, p, 50)); log(_tf(3285, "{$0} 觉得精彩，各付 {$1} ${$2}", others.map(nm).join(_t(349, "、")), nm(p), cardAmt(50))); } else log(_tf(3286, "没人觉得精彩，{$0} 没收到钱", nm(p)));
+        break;
+      }
+      const fans = await voteWho(others, _tf(3281, "{$0} 的 Keynote 精彩吗？", p.name), (isAI(p.id) ? aiKeynote(p) : '') + _tf(3282, "<p>{$0} 用 30 秒介绍了自己的公司和架构。觉得精彩就付 ${$1}。</p>", nm(p), cardAmt(50)), _tf(3283, "精彩，付 ${$0}", cardAmt(50)), _t(3284, "一般"), 0.7); fans.forEach(o => pay(o, p, 50)); log(fans.length ? _tf(3285, "{$0} 觉得精彩，各付 {$1} ${$2}", fans.map(nm).join(_t(349, "、")), nm(p), cardAmt(50)) : _tf(3286, "没人觉得精彩，{$0} 没收到钱", nm(p))); break; }
     case 7:
       if (p.techDebt > 0) { p.techDebt--; log(_tf(3287, "{$0} 考过认证，按最佳实践重构，清掉 1 个技术债", nm(p))); debtCleared(p); } else log(_tf(1645, "{$0} 没有技术债，领 ${$1}", nm(p), credit(p, 100)));
       break;
@@ -267,13 +290,13 @@ async function reiResolve(p, id) {
     case 16: {
       let miss = null;
       if (tableOK(others)) {
-        const hum = others.filter(o => !isAI(o.id)), bots = others.filter(o => isAI(o.id));
-        const r = await UI.modal({ who: hum[0].id, title: _t(3303, "技术分享会：每人讲一个亚马逊云科技知识点"), html: _tf(3305, "<p>{$0} 轮流讲，大家一起判断讲没讲出来。</p>{$1}", hum.map(o => o.name).join(_t(349, "、")), bots.length ? _tf(3304, "<p class=\"muted\">{$0} 讲出来了。</p>", bots.map(aiName).join(_t(349, "、"))) : ''),
+        const hum = others.filter(o => !isAI(o.id));
+        const r = await UI.modal({ who: hum[0].id, title: _t(3303, "技术分享会：每人讲一个亚马逊云科技知识点"), html: _tf(3305, "<p>{$0} 轮流讲，大家一起判断讲没讲出来。</p>{$1}", hum.map(o => o.name).join(_t(349, "、")), ''),
           inputs: [{ type: 'header', label: _tf(3306, "讲不出来的勾上（每人付 {$0} ${$1}）", p.name, cardAmt(20)) }, ...hum.map(o => ({ id: 'm' + o.id, type: 'checkbox', label: o.name }))], buttons: [{ label: _t(3307, "都判完了"), value: true, cls: 'pri' }] });
-        miss = o => !isAI(o.id) && !!r.inp['m' + o.id];
+        miss = o => !!r.inp['m' + o.id];
       }
       for (const o of others) {
-        const ok = miss ? !miss(o) : isAI(o.id) ? true : await UI.ask({ who: o.id, title: _tf(3308, "{$0} 讲一个亚马逊云科技知识点", o.name), html: _t(3309, "<p>讲出来了吗？大家一起判断。</p>"), buttons: [{ label: _t(3233, "讲出来了"), value: true, cls: 'pri' }, { label: _tf(3310, "讲不出来（付 ${$0}）", cardAmt(20)), value: false }] });
+        const ok = SIM && isAI(o.id) ? true : !canTalk(o) ? await askSeat(o, qPoolS(SQ[o.pos]), _tf(5754, "技术分享会：{$0} 答一道题，答错付 {$1} ${$2}", o.name, p.name, cardAmt(20))) : miss ? !miss(o) : await UI.ask({ who: o.id, title: _tf(3308, "{$0} 讲一个亚马逊云科技知识点", o.name), html: _t(3309, "<p>讲出来了吗？大家一起判断。</p>"), buttons: [{ label: _t(3233, "讲出来了"), value: true, cls: 'pri' }, { label: _tf(3310, "讲不出来（付 ${$0}）", cardAmt(20)), value: false }] });
         if (!ok) log(_tf(3311, "{$0} 没讲出来，付给 {$1} ${$2}", nm(o), nm(p), pay(o, p, 20)));
       }
       break;

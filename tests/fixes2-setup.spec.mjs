@@ -97,3 +97,53 @@ test('地狱模式锁住的 DLC 格子：切换语言重画后还显示锁', asy
   const after = await page.evaluate(() => { switchLang('en'); return [...document.querySelectorAll('#dlcTiles input:disabled')].map(x => [x.value, x.parentElement.classList.contains('lock')]); });
   expect(after).toEqual(before);
 });
+
+test('手机：DLC 说明占满整行，资产管理一块服务一张卡、不横滚', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?demo=board');
+  await page.evaluate(() => { S.phase = 'busy'; manage(cur()); });
+  const t = page.locator('#modal table.mgt'); await expect(t).toBeVisible();
+  expect(await t.evaluate(e => [getComputedStyle(e.querySelector('tr:has(td)')).display, e.scrollWidth <= e.clientWidth + 1])).toEqual(['grid', true]);
+  await expect(t).not.toContainText('只有落在自己这块');
+  await page.goto('/');
+  await expect(page.locator('#dlcTiles')).toBeHidden(); await page.locator('#dlcSec > summary').click();
+  const r = await page.evaluate(() => { const l = document.querySelector('#dlcTiles .tile[data-cat=play]'); return l.querySelector(':scope > span').getBoundingClientRect().width / l.getBoundingClientRect().width; });
+  expect(r).toBeGreaterThan(0.7);
+});
+
+test('难度：选中哪格就写哪格的说明，勾 DLC 后「这局没有」跟着变；封面不写版本号，:version 能看', async ({ page }) => {
+  await page.goto('/');
+  const info = page.locator('#modeInfo');
+  await expect(info).toContainText('这局没有：主动行动');
+  await expect(info).toContainText('（勾 DLC「FinOps 账单大战」就有）');
+  await page.evaluate(() => document.querySelector('#dlcTiles input[value=finops]').click());
+  await expect(info).toContainText('这局有：技术债、Savings Plans / RI');
+  await page.locator('.mo', { hasText: '地狱模式' }).click();
+  await expect(info).not.toContainText('这局没有');
+  await expect(page.locator('#hero')).not.toContainText(/v\d+\.\d+/);
+  await page.locator('h2').first().click(); await page.keyboard.type(':version'); await page.keyboard.press('Enter');
+  await expect(page.locator('.ver')).toContainText('第二十五轮');
+});
+
+test('主页：DLC 默认收起，「开始游戏」和其他按钮同一行，平板先出表单再出免责声明', async ({ page }) => {
+  for (const lang of ['zh', 'en', 'ja']) for (const [width, height] of [[1440, 900], [820, 1180], [1024, 700]]) {
+    await page.setViewportSize({ width, height }); await page.goto('/'); await page.evaluate(l => switchLang(l), lang);
+    expect(await page.evaluate(() => { const b = [...document.querySelectorAll('.actbar button')].map(x => Math.round(x.getBoundingClientRect().top)), y = s => document.querySelector(s).getBoundingClientRect();
+      return { row: new Set(b).size, open: document.querySelector('#dlcSec').open, x: document.documentElement.scrollWidth - innerWidth, last: innerWidth > 1220 || y('.hero .credit').top >= y('.setup-box').bottom }; }), `${lang} ${width}`).toEqual({ row: 1, open: false, x: 0, last: true });
+  }
+});
+
+test('胜利条件：加减数字会自动勾上那一条，超范围夹回来，学习模式锁住轮数', async ({ page }) => {
+  await page.goto('/');
+  const w = page.locator('.wins'), add = w.getByRole('button', { name: '增加分钟数' });
+  await expect(page.locator('#winTimed')).not.toBeChecked();
+  await add.click(); await expect(page.locator('#minutes')).toHaveValue('95'); await expect(page.locator('#winTimed')).toBeChecked(); await expect(page.locator('#setupSum')).toContainText('95 分钟');
+  await page.locator('#minutes').fill('32'); await add.click(); await expect(page.locator('#minutes')).toHaveValue('35');
+  await page.locator('#rounds').fill('99'); await page.locator('#rounds').blur(); await expect(page.locator('#rounds')).toHaveValue('50');
+  await w.getByRole('button', { name: '增加轮数' }).click(); await expect(page.locator('#rounds')).toHaveValue('50');
+  await w.getByRole('button', { name: '减少轮数' }).click(); await expect(page.locator('#rounds')).toHaveValue('49');
+  await page.locator('input[name=diff][value=study]').check({ force: true });
+  await expect(w.getByRole('button', { name: '增加轮数' })).toBeDisabled(); await expect(page.locator('#rounds')).toBeDisabled();
+  await page.locator('input[name=diff][value=std]').check({ force: true });
+  await expect(w.getByRole('button', { name: '增加轮数' })).toBeEnabled();
+});

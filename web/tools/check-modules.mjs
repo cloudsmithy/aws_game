@@ -1,7 +1,7 @@
 // 模块检查（CI 跑）：web/src/ 下每个模块用到的名字，要么自己定义、要么 import 进来，要么是下面列出的浏览器 / 页面全局。
 //   node web/tools/check-modules.mjs
 // 漏写 import 时开发版（原生 ES module）会当场 ReferenceError，构建出来的单文件却照常能跑（拼成一个脚本后名字都在），
-// 这里提前查出来。还查：import 的名字对方真的 export 了；没有 import 进来却从来不用的名字。
+// 这里提前查出来（给 import 进来的变量赋值也一样）。还查：import 的名字对方真的 export 了；没有 import 进来却从来不用的名字。
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import * as espree from 'espree';
@@ -35,6 +35,7 @@ for (const f of files) {
       if (sp.type === 'ImportSpecifier' && !ex.has(sp.imported.name)) problems.push(`${f} 从 ${s.source.value} import 了 ${sp.imported.name}，对方没有 export`);
       const v = scope.globalScope.childScopes[0]?.set.get(sp.local.name) || scope.acquire(ast)?.set.get(sp.local.name);
       if (sp.type === 'ImportSpecifier' && v && !v.references.length) problems.push(`${f} import 了 ${sp.local.name} 却没用`);
+      for (const r of v ? v.references : []) if (r.isWrite()) problems.push(`${f}:${r.identifier.loc.start.line} 给 import 进来的 ${sp.local.name} 赋值，开发版会报错：改用对方导出的 __set_${sp.local.name}`);
     }
   }
 }

@@ -1,0 +1,20 @@
+<scroll-view scroll-x class="tabs" enhanced show-scrollbar="{{false}}"><view class="tabs-in"><view wx:for="{{tabs}}" wx:key="k" class="tab {{tab === item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="pick" aria-role="tab" aria-selected="{{tab === item.k}}">{{item.n}}</view></view></scroll-view>
+<view class="page">
+  <block wx:if="{{tab === 'how'}}"><view wx:for="{{how}}" wx:key="t" class="card"><view class="ttl">{{item.t}}</view><view wx:for="{{item.l}}" wx:for-item="l" wx:key="index" class="p">{{l}}</view></view></block>
+
+  <block wx:if="{{tab === 'svc'}}"><view wx:for="{{groups}}" wx:for-item="g" wx:key="g" class="card">
+    <view class="ttl"><view class="dot" style="background:{{g.c}}"></view>{{g.n}}</view>
+    <block wx:for="{{g.svcs}}" wx:key="i">
+      <view class="row" hover-class="press" data-i="{{item.i}}" bindtap="svc" aria-role="button" aria-expanded="{{open === item.i}}"><image src="{{item.icon}}" class="i" /><view class="grow"><view class="b">{{item.n}}</view><view class="muted sm">{{item.use}}</view></view><text>{{item.p}}</text></view>
+      <view wx:if="{{open === item.i}}" class="detail"><blocks list="{{detail}}" /></view>
+    </block>
+  </view></block>
+
+  <block wx:if="{{tab === 'arch'}}"><view wx:for="{{arch}}" wx:key="n" class="card">
+    <view class="ttl">{{item.n}}</view>
+    <view class="chain"><view wx:for="{{item.need}}" wx:for-item="x" wx:key="index" class="nd {{x.opt ? 'opt' : ''}}"><image src="{{x.icon}}" class="nd-i" /><text class="nd-n">{{x.n}}</text><text wx:if="{{x.opt}}" class="nd-o">可选</text></view></view>
+    <view class="p">{{item.use}}</view><view class="p muted sm">{{item.flow}}</view><view wx:if="{{item.d}}" class="p">额外效果：{{item.d}}</view>
+  </view></block>
+
+  <view wx:if="{{tab === 'role' || tab === 'inc' || tab === 'rei'}}" class="card pad"><blocks list="{{list}}" /></view>
+</view>

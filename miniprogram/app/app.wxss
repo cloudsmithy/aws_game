@@ -1,0 +1,21 @@
+/* 颜色和网页版同一套（web/index.html 的 :root）；深色跟着微信走 */
+page {
+  --ink: #16191f; --ink2: #232f3e; --mut: #545b64; --line: #d5dbdb; --line2: #eaeded; --bg: #f2f3f3; --surface: #fff; --soft: #f7f8f8; --sel: #f1faff; --warn: #fff8f1; --bad: #fdf3f1; --good: #f2f8f0;
+  --orange: #ec7211; --blue: #0972d3; --red: #c62a2f; --green: #1d7a02; --on-orange: #16191f;
+  height: 100%; box-sizing: border-box; background: var(--bg); color: var(--ink); font-size: 28rpx; line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  page { --ink: #e7edf5; --ink2: #c1cedf; --mut: #b7c4d4; --line: #4b5f76; --line2: #304258; --bg: #0c1420; --surface: #172333; --soft: #202f43; --sel: #17324b; --warn: #3c2c1b; --bad: #3d252c; --good: #173629; --blue: #85c7ff; --red: #ff9f93; --green: #94d883; }
+}
+/* 「User Group」图标是透明底的深色线条，深色模式下要垫白 */
+image { background: #fff; }
+view, text, scroll-view, image, input, textarea, button { box-sizing: border-box; }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 88rpx; margin: 0; padding: 12rpx 32rpx; border: 2rpx solid var(--mut); border-radius: 8rpx; background: var(--surface); color: var(--ink); font-size: 30rpx; font-weight: 600; line-height: 1.35; text-align: center; }
+.btn.pri { background: var(--orange); border-color: var(--orange); color: var(--on-orange); }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.quiet { border-color: var(--line); color: var(--mut); font-weight: 400; }
+.btn.off { background: var(--soft); border-color: var(--line2); color: var(--mut); opacity: .7; }
+.press { opacity: .65; }
+.muted { color: var(--mut); }
+.pawn { display: flex; flex: none; align-items: center; justify-content: center; width: 40rpx; height: 40rpx; border-radius: 50%; color: #0b111c; font-size: 24rpx; font-weight: 700; line-height: 1; }

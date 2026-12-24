@@ -1,0 +1,43 @@
+<view class="home">
+  <view class="head"><view class="h1">云上大亨</view><view class="sub">买云服务、搭架构、收过路费的桌游。和朋友轮流用一台手机，或者和电脑玩。</view></view>
+
+  <view wx:if="{{saved}}" class="card saved"><view class="grow"><view class="b">上一局：第 {{saved.round}} 轮</view><view class="muted sm">{{saved.names[0]}}、{{saved.names[1]}}{{saved.names[2] ? '、' + saved.names[2] : ''}}{{saved.names[3] ? '、' + saved.names[3] : ''}}</view></view><view class="btn pri" hover-class="press" bindtap="resume" aria-role="button">继续</view></view>
+
+  <view class="card">
+    <view class="ttl">玩家</view>
+    <view class="seg"><view wx:for="{{[2, 3, 4]}}" wx:key="*this" class="sg {{f.n === item ? 'on' : ''}}" data-n="{{item}}" bindtap="num" aria-role="radio" aria-checked="{{f.n === item}}">{{item}} 人</view></view>
+    <view wx:for="{{f.n}}" wx:key="*this" class="seat">
+      <view class="pawn" style="background:{{colors[item]}}">{{item + 1}}</view>
+      <input class="nm" value="{{f.names[item]}}" placeholder="{{f.ai[item] ? '电脑 ' : '玩家 '}}{{item + 1}}" placeholder-class="ph" maxlength="12" data-i="{{item}}" bindinput="name" />
+      <view wx:if="{{rsOn}}" class="chip {{f.rs[item] ? 'on' : ''}}" data-i="{{item}}" bindtap="rs" aria-role="checkbox" aria-checked="{{f.rs[item]}}">代理商</view>
+      <view class="sw"><text class="muted sm">电脑</text><switch checked="{{f.ai[item]}}" color="#0972d3" data-i="{{item}}" bindchange="ai" aria-label="第 {{item + 1}} 位由电脑玩" /></view>
+    </view>
+    <view class="row" bindtap="flip" data-k="rolePick" aria-role="checkbox" aria-checked="{{f.rolePick}}"><view class="grow">自己挑角色<view class="muted sm">三张里挑一张，不勾就随机分</view></view><view class="box {{f.rolePick ? 'on' : ''}}"></view></view>
+  </view>
+
+  <view class="card">
+    <view class="ttl">难度</view>
+    <view wx:for="{{modes}}" wx:key="k" class="row" data-k="{{item.k}}" bindtap="mode" aria-role="radio" aria-checked="{{f.mode === item.k}}"><view class="grow"><text class="{{f.mode === item.k ? 'b' : ''}}">{{item.n}}</text><view class="muted sm">{{item.d}}</view></view><view class="rd {{f.mode === item.k ? 'on' : ''}}"></view></view>
+    <view class="row" bindtap="flip" data-k="learn" aria-role="checkbox" aria-checked="{{f.learn}}"><view class="grow">边玩边答题<view class="muted sm">付过路费、买服务前先答一道题，答对打折</view></view><view class="box {{f.learn || f.mode === 'study' || f.mode === 'hell' ? 'on' : ''}}"></view></view>
+    <view class="row"><view class="grow">卡牌倍率<view class="muted sm">卡上的金额都乘这个数</view></view><picker range="{{muls}}" value="{{mulIdx}}" bindchange="mul"><view class="pk">{{muls[mulIdx]}}</view></picker></view>
+  </view>
+
+  <view class="card">
+    <view class="ttl">怎么算赢<text class="muted sm n">　可以多选，只剩一人没破产也直接赢</text></view>
+    <view wx:if="{{f.mode === 'study'}}" class="row"><view class="grow">不限轮数<view class="muted sm">学习模式没有轮数上限，随时能在菜单里结算</view></view></view>
+    <view wx:else class="row"><view class="grow" bindtap="flip" data-k="winRounds">轮数上限<view class="muted sm">打满按估值排名；不勾最多 50 轮</view></view><input class="nu" type="number" value="{{f.rounds}}" disabled="{{!f.winRounds}}" data-k="rounds" bindinput="val" aria-label="轮数" /><text class="muted">轮</text><view class="box {{f.winRounds ? 'on' : ''}}" bindtap="flip" data-k="winRounds" aria-role="checkbox" aria-checked="{{f.winRounds}}"></view></view>
+    <view class="row"><view class="grow" bindtap="flip" data-k="winTimed">限时<view class="muted sm">到点按估值排名</view></view><input class="nu" type="number" value="{{f.minutes}}" disabled="{{!f.winTimed}}" data-k="minutes" bindinput="val" aria-label="分钟数" /><text class="muted">分</text><view class="box {{f.winTimed ? 'on' : ''}}" bindtap="flip" data-k="winTimed" aria-role="checkbox" aria-checked="{{f.winTimed}}"></view></view>
+    <view class="row" bindtap="flip" data-k="winWA" aria-role="checkbox" aria-checked="{{f.winWA}}"><view class="grow">Well-Architected<view class="muted sm">谁先凑齐六大支柱谁赢</view></view><view class="box {{f.winWA ? 'on' : ''}}"></view></view>
+  </view>
+
+  <view class="card">
+    <view class="ttl flex" bindtap="openDlc" aria-role="button" aria-expanded="{{dlcOpen}}"><view class="grow">扩展包<text class="muted sm n">　{{f.dlc.length ? '选了 ' + f.dlc.length + ' 个' : '可选'}}</text></view><text class="lk">{{dlcOpen ? '收起' : '展开'}}</text></view>
+    <block wx:if="{{dlcOpen}}">
+      <view wx:for="{{dlcs}}" wx:key="k" class="row" data-k="{{item.k}}" bindtap="pickDlc" aria-role="checkbox" aria-checked="{{item.on}}"><image src="{{item.icon}}" class="di" /><view class="grow">{{item.n}}<view class="muted sm">{{item.d}}</view></view><view class="box {{item.on ? 'on' : ''}}"></view></view>
+      <view class="ttl s">认证题库</view>
+      <view wx:for="{{quizzes}}" wx:key="k" class="row" data-k="{{item.k}}" bindtap="pickDlc" aria-role="checkbox" aria-checked="{{item.on}}"><image src="{{item.icon}}" class="di" /><view class="grow">{{item.n}}</view><view class="box {{item.on ? 'on' : ''}}"></view></view>
+    </block>
+  </view>
+  <view class="foot muted sm">版本 {{ver}} · 亚马逊云科技 User Group 社区作品</view>
+</view>
+<view class="bar"><view class="btn" hover-class="press" bindtap="guide" aria-role="button">玩法和图鉴</view><view class="btn pri grow" hover-class="press" bindtap="start" aria-role="button">开始游戏</view></view>

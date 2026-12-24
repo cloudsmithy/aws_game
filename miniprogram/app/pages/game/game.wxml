@@ -1,0 +1,119 @@
+<view class="game">
+  <view class="players">
+    <view wx:for="{{players}}" wx:key="id" class="pl {{item.cur ? 'cur' : ''}} {{item.dead ? 'dead' : ''}}" style="border-color:{{item.cur ? item.c : 'transparent'}}" hover-class="press" data-i="{{item.id}}" bindtap="tapPlayer" aria-role="button" aria-label="{{item.n}}，现金 {{item.cash}}">
+      <view class="pl-n"><view class="pawn sm" style="background:{{item.c}}">{{item.id + 1}}</view><text class="pl-t">{{item.n}}</text><text wx:if="{{item.tag}}" class="pl-g">{{item.tag}}</text></view>
+      <view class="pl-m"><text class="b">{{item.cash}}</text><text class="pl-w">资产 {{item.net}}</text></view>
+    </view>
+  </view>
+
+  <view class="board" style="width:{{size.w}}px;height:{{size.h}}px">
+    <view wx:for="{{layout}}" wx:key="i" class="sq {{item.sp ? 'sp' : ''}} {{cells[index].cur ? 'cur' : ''}}" style="left:{{item.l}}%;top:{{item.t}}%" hover-class="press" data-i="{{item.i}}" bindtap="tapCell" aria-role="button" aria-label="{{item.n}}">
+      <view class="sq-in" style="border-top-color:{{item.gc || 'transparent'}}">
+        <text wx:if="{{cells[index].hid}}" class="sq-q">?</text>
+        <image wx:else src="{{item.icon}}" class="sq-i {{cells[index].mark === '停' || cells[index].mark === '断' ? 'dim' : ''}}" />
+        <view wx:if="{{cells[index].oc}}" class="sq-o" style="background:{{cells[index].oc}}"><view wx:for="{{cells[index].lv}}" wx:for-item="z" wx:key="*this" class="sq-l"></view></view>
+        <text wx:if="{{cells[index].mark}}" class="sq-m">{{cells[index].mark}}</text>
+      </view>
+      <view wx:if="{{cells[index].toks.length}}" class="toks"><view wx:for="{{cells[index].toks}}" wx:for-item="q" wx:key="n" class="pawn tok" style="background:{{q.c}}">{{q.n}}</view></view>
+    </view>
+
+    <view class="mid" wx:if="{{c}}">
+      <view class="mid-h"><text class="b">{{c.round}}</text><text class="muted">{{c.mode}}{{c.left ? ' · 剩 ' + c.left : ''}}</text><view class="menu" hover-class="press" bindtap="tapMenu" aria-role="button">菜单</view></view>
+      <view class="turn">
+        <view class="turn-w"><view class="pawn" style="background:{{c.who.c}}">{{c.who.no}}</view><view class="turn-n"><view class="b one">{{c.who.n}}</view><view class="muted sm">{{c.status}}</view></view></view>
+        <view wx:if="{{rolling || c.dice[0]}}" class="dice {{rolling ? 'roll' : ''}}"><view wx:for="{{dice}}" wx:for-item="d" wx:key="index" class="die"><view wx:for="{{d}}" wx:for-item="p" wx:key="index" class="pip {{p ? 'on' : ''}}"></view></view></view>
+      </view>
+      <view class="here" hover-class="press" data-i="{{c.here.i}}" bindtap="tapCell">
+        <image src="{{c.here.icon}}" class="here-i" />
+        <view class="here-t"><view class="b">{{c.here.n}}</view><view class="muted sm two">{{c.here.t}}</view></view>
+      </view>
+      <view wx:if="{{c.quick.length}}" class="quick"><view wx:for="{{c.quick}}" wx:key="act" class="btn mini {{item.disabled ? 'off' : ''}}" hover-class="press" data-a="{{item.act}}" data-off="{{item.disabled}}" bindtap="tapMain">{{item.label}}</view></view>
+      <view wx:if="{{banner}}" class="banner">{{banner}}</view>
+      <view class="log" bindtap="tapLog">
+        <view class="log-h"><text class="b">日志</text><text class="muted sm">奖池 {{c.pot}}</text></view>
+        <view wx:for="{{c.log}}" wx:key="k" class="log-l">{{item.t}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="bar">
+    <view class="btn {{c.idle ? '' : 'off'}}" hover-class="press" bindtap="tapActs" aria-role="button">更多操作</view>
+    <view wx:for="{{c.main}}" wx:key="index" class="btn grow {{item.pri ? 'pri' : ''}} {{item.disabled ? 'off' : ''}}" hover-class="press" data-a="{{item.act}}" data-off="{{item.disabled}}" bindtap="tapMain" aria-role="button">{{item.label}}</view>
+  </view>
+
+  <!-- 面板 -->
+  <view wx:if="{{sheet}}" class="mask" bindtap="close" catchtouchmove="noop"></view>
+  <view wx:if="{{sheet}}" class="sheet">
+    <view class="sh-h"><text class="sh-t">{{sheet.title}}</text><view class="sh-x" hover-class="press" bindtap="close" aria-role="button">关闭</view></view>
+    <scroll-view scroll-y class="sh-b" scroll-top="{{stop}}">
+      <view class="sh-p">
+        <blocks wx:if="{{sheet.type === 'square'}}" list="{{sheet.list}}" />
+        <view wx:if="{{sheet.trade}}" class="btn" hover-class="press" bindtap="tapTrade">找 {{sheet.trade.n}} 交易这块</view>
+
+        <block wx:if="{{sheet.type === 'actions'}}">
+          <view wx:for="{{sheet.acts}}" wx:key="id" class="ac {{item.cls}} {{item.why ? 'off' : ''}}" hover-class="press" data-a="{{item.id}}" data-why="{{item.why}}" bindtap="tapAct" aria-role="button">
+            <view class="b">{{item.label}}</view><view class="muted sm">{{item.why || item.desc}}</view>
+          </view>
+        </block>
+
+        <block wx:if="{{sheet.type === 'log'}}"><view wx:for="{{sheet.logs}}" wx:key="k" class="lg"><text class="lg-m">{{item.m}}</text><text class="lg-t">{{item.t}}</text></view></block>
+
+        <block wx:if="{{sheet.type === 'player'}}">
+          <view class="who-h"><view class="pawn" style="background:{{sheet.p.c}}">{{sheet.p.no}}</view><text class="who-n">{{sheet.p.n}}</text><text class="muted">{{sheet.p.role.n}}</text></view>
+          <view class="nums"><view wx:for="{{sheet.p.nums}}" wx:key="index" class="num"><view class="muted sm">{{item[0]}}</view><view class="num-v">{{item[1]}}</view></view></view>
+          <view class="sec">服务（{{sheet.p.svcs.length}}）</view>
+          <view wx:if="{{!sheet.p.svcs.length}}" class="muted">还没有服务</view>
+          <view class="svcs"><view wx:for="{{sheet.p.svcs}}" wx:key="i" class="svc" hover-class="press" data-i="{{item.i}}" bindtap="tapCell"><image src="{{item.icon}}" class="svc-i" /><view class="svc-n"><view class="one">{{item.n}}</view><view class="muted xs one">{{item.t}}</view></view></view></view>
+          <block wx:if="{{sheet.p.arch.length}}"><view class="sec">架构</view><view wx:for="{{sheet.p.arch}}" wx:key="n" class="ln"><text class="b">{{item.n}}</text><text class="{{item.done ? 'good' : 'muted'}}">　{{item.done ? '已生效' : '差 ' + item.miss}}</text></view></block>
+          <view class="sec">六大支柱<text wx:if="{{!sheet.p.wa}}" class="muted sm">　这局不按支柱定胜负</text></view>
+          <view class="pil"><view wx:for="{{sheet.p.pillars}}" wx:key="n" class="pi"><text>{{item.n}}</text><text class="{{item.ok ? 'good' : 'muted'}}">{{item.s}}</text></view></view>
+          <block wx:if="{{sheet.p.keep.length}}"><view class="sec">留着的卡和标记</view><view wx:for="{{sheet.p.keep}}" wx:key="index" class="ln">{{item}}</view></block>
+          <view class="sec">角色</view>
+          <view class="ln"><text class="muted">能力　</text>{{sheet.p.role.ab}}</view><view class="ln"><text class="muted">弱点　</text>{{sheet.p.role.wk}}</view>
+          <view wx:if="{{sheet.p.role.sk}}" class="ln"><text class="muted">技能　</text>{{sheet.p.role.sk}}</view><view wx:if="{{sheet.p.role.hell}}" class="ln"><text class="muted">地狱　</text>{{sheet.p.role.hell}}</view>
+        </block>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 弹窗 -->
+  <view wx:if="{{modal && modal.min}}" class="minbar" hover-class="press" bindtap="mToggle"><text class="minbar-t">{{modal.note ? modal.note + ' ' : ''}}{{modal.title}}</text><text class="b">展开</text></view>
+  <view wx:if="{{modal && !modal.min}}" class="mask top" catchtouchmove="noop"></view>
+  <view wx:if="{{modal && !modal.min}}" class="sheet top">
+    <view class="sh-h"><text class="sh-t">{{modal.title}}</text><view class="sh-x" hover-class="press" bindtap="mToggle" aria-role="button">看棋盘</view></view>
+    <view wx:if="{{modal.ai}}" class="ainote"><text>{{modal.note}}</text><view class="sh-x" hover-class="press" data-a="pause" bindtap="tapMain" aria-role="button">{{modal.paused ? '继续' : '暂停'}}</view></view>
+    <scroll-view wx:if="{{modal.blocks.length || modal.inputs.length}}" scroll-y class="sh-b" scroll-top="{{mtop}}">
+      <view class="sh-p">
+        <blocks list="{{modal.blocks}}" locked="{{modal.ai}}" bind:pick="mData" />
+        <view wx:for="{{modal.inputs}}" wx:key="index" class="in {{item.type}}">
+          <view wx:if="{{item.type === 'header'}}" class="sec">{{item.label}}</view>
+          <view wx:elif="{{item.type === 'checkbox'}}" class="ck {{vals[item.id] ? 'on' : ''}} {{item.disabled ? 'off' : ''}}" data-id="{{item.id}}" data-off="{{item.disabled}}" bindtap="mCheck" aria-role="checkbox" aria-checked="{{!!vals[item.id]}}"><view class="box"></view><text>{{item.label}}</text></view>
+          <block wx:elif="{{item.type === 'textarea'}}"><view class="in-l">{{item.label}}</view><textarea class="ta" auto-height maxlength="200" value="{{vals[item.id]}}" disabled="{{modal.ai}}" data-id="{{item.id}}" bindinput="mInput" /></block>
+          <block wx:elif="{{item.type === 'text'}}"><view class="in-l">{{item.label}}</view><input class="tx" maxlength="{{item.max || 12}}" value="{{vals[item.id]}}" disabled="{{modal.ai}}" data-id="{{item.id}}" bindinput="mInput" /></block>
+          <block wx:elif="{{item.type === 'select'}}"><view class="in-l">{{item.label}}</view><picker range="{{item.names}}" value="{{item.idx}}" disabled="{{modal.ai}}" data-id="{{item.id}}" bindchange="mSelect"><view class="tx pk"><block wx:for="{{item.options}}" wx:for-item="o" wx:key="value"><text wx:if="{{o.value === vals[item.id]}}">{{o.label}}</text></block></view></picker></block>
+          <block wx:else><view class="in-l">{{item.label}}</view><view class="nb"><view class="nb-b" hover-class="press" data-id="{{item.id}}" data-d="{{-1}}" bindtap="mStep" aria-label="减">−</view><input class="tx c" type="number" value="{{vals[item.id]}}" disabled="{{modal.ai || item.disabled}}" data-id="{{item.id}}" bindinput="mInput" /><view class="nb-b" hover-class="press" data-id="{{item.id}}" data-d="{{1}}" bindtap="mStep" aria-label="加">＋</view></view></block>
+        </view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-y class="mbs-w">
+      <view class="mbs {{modal.row ? 'row' : ''}}">
+        <view wx:for="{{modal.buttons}}" wx:key="index" class="btn mb {{item.cls}} {{item.desc ? 'opt' : ''}} {{modal.quiz ? 'left' : ''}} {{(item.disabled || modal.ai) ? 'off' : ''}}" hover-class="{{item.disabled || modal.ai ? 'none' : 'press'}}" data-k="{{index}}" data-off="{{item.disabled || modal.ai}}" bindtap="mPick" aria-role="button">
+          <view>{{item.label}}</view><view wx:if="{{item.desc}}" class="mb-d">{{item.desc}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 排名 -->
+  <view wx:if="{{result}}" class="res">
+    <scroll-view scroll-y class="res-b">
+      <view class="res-t">{{result.title}}</view><view class="muted">{{result.why}}</view>
+      <view wx:for="{{result.rows}}" wx:key="k" class="rr {{item.k === 1 ? 'first' : ''}}">
+        <text class="rr-k">{{item.k}}</text>
+        <view class="rr-m"><view class="rr-n"><view class="pawn sm" style="background:{{item.c}}">{{item.no}}</view><text class="b">{{item.n}}</text><text class="muted sm">{{item.role}}{{item.dead ? ' · 已出局' : ''}}</text></view><view class="muted sm">{{item.parts}}</view></view>
+        <text class="rr-v">{{item.val}}</text>
+      </view>
+    </scroll-view>
+    <view class="bar"><view class="btn grow" hover-class="press" bindtap="hideResult">看棋盘</view><view class="btn grow pri" hover-class="press" bindtap="home">再来一局</view></view>
+  </view>
+</view>

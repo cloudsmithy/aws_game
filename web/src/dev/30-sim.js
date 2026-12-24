@@ -11,7 +11,7 @@ import { pillarScore } from '../engine/26a-pillars-win.js';
 import { ST } from '../engine/26b-retro.js';
 import { enterGame, newGame } from '../ui/28-setup-save.js';
 import { hellCfg } from '../rules/35-modes.js';
-import { aiBuild, aiJailKind, aiPreRoll } from '../engine/36-ai.js';
+import { aiActive, aiBuild, aiJailKind, aiPreRoll } from '../engine/36-ai.js';
 // ================= 经济模拟（?sim=N&players=4&diff=std） =================
 
 const SIMOUT = { games: [] };
@@ -73,7 +73,7 @@ async function simGame(n, diff) {
       else if (p.jail !== null) await jailAct(p.cash - BAL.jailFee >= 550 ? 'pay' : 'stay');
       else await doRoll();
     }
-    else if (S.phase === 'post') { if (SIM_AI) aiBuild(cur()); await endTurn(); }
+    else if (S.phase === 'post') { if (SIM_AI) { aiBuild(cur()); if (await aiActive(cur())) continue; } if (S.phase === 'post') await endTurn(); }
   }
   g.stats = S.stats; g.released = S.players.reduce((a, q) => a + (q.released || 0), 0); g.levels = OWNABLE.reduce((a, i) => a + S.props[i].level, 0);
   g.speedLog = S.log.filter(l => _tr(4756, "部署点数", "").test(l) && _tr(4757, "花 \\d+ 点", "").test(l)).length;

@@ -87,7 +87,6 @@ th{color:var(--mut);font-weight:700;font-size:12px;background:var(--surface-soft
 
 .sec h5{margin:0 0 8px;font-weight:700}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr)}
-.tiles:has(#winRounds){grid-template-columns:repeat(2,1fr)}
 .tile{position:relative;display:block;background:var(--surface);cursor:pointer}
 .tile::before{content:'';position:absolute;left:12px;top:14px;width:14px;height:14px;border-radius:50%;border:2px solid #7d8998;background:var(--surface)}
 .tile>input[type=radio]{position:absolute;opacity:0;pointer-events:none}
@@ -112,7 +111,6 @@ th{color:var(--mut);font-weight:700;font-size:12px;background:var(--surface-soft
 .switch:has(>input:disabled){cursor:default}
 .switch input:disabled+.tg{opacity:.6}
 /* 学习模式不限轮数：轮数上限那格灰掉 */
-.tile:has(>#winRounds:disabled){cursor:default;opacity:.55}
 .switch .tg{width:32px;height:18px;border-radius:999px;background:#7d8998;position:relative;flex:none}
 .switch .tg::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:transform .15s}
 .switch input:checked+.tg{background:var(--blue)}
@@ -704,7 +702,6 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:80px}
 
 .tile:has(>input:checked)::before{border-width:5px}
 .tile.ck:has(>input:checked)::before{border-width:2px}
-.tiles.win,.tiles.win:has(#winRounds){grid-template-columns:repeat(3,1fr)}
 .tiles.np{grid-template-columns:repeat(3,1fr)}
 /* 多人（超过 4 人）：开关和不推荐的说明在人数格下面；打开后 2…12 人一排排小格子（选择器多一个 class，压过手机上一列、平板上三列的写法） */
 #npMore{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:10px}
@@ -714,7 +711,7 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:80px}
 .tiles.np.more{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
 .tiles.np.more b{white-space:nowrap}
 @media (max-width:1220px){#setup{grid-template-columns:1fr;justify-items:center}.hero{max-width:660px;width:100%}}
-@media (max-width:700px){.tiles.win,.tiles.win:has(#winRounds){grid-template-columns:1fr}#setup{grid-template-columns:1fr}.setup-box{min-width:0}.hero .flow .node:nth-child(n+7){display:none}}
+@media (max-width:700px){#setup{grid-template-columns:1fr}.setup-box{min-width:0}.hero .flow .node:nth-child(n+7){display:none}}
 
 /* ===== UI/UX 润色 ===== */
 /* 棋盘格：计费类型在文字流里，最小字号 */
@@ -2925,6 +2922,338 @@ button.danger{background:var(--danger-fill);border-color:var(--danger-fill)}
 .setup-head .theme-control{margin-left:0}
 .setup-head .hctl{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 @media print{.theme-control{display:none}}
+/* 开局页：UG 活动局收成一行，按钮用描边，整页只有「开始游戏」是实心主按钮 */
+.ugbar button{flex:none;border-color:var(--orange);background:var(--surface)}
+@media (min-width:701px){.ugbar{flex-wrap:nowrap;padding:8px 14px}.ugbar button{min-height:38px}}
+@media (max-width:560px){
+  /* 「开始游戏」整行，其余三个一排 */
+  .hero .cta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+  .hero .cta button{padding:4px 6px;font-size:14px}
+  .hero .cta button.pri{grid-column:1/-1;min-height:50px;font-size:17px}
+  .hero .learn-links a{padding:8px 0}
+}
+/* 手机竖屏对局：轮次条挪到工具栏上面、两列对齐；工具栏排成整齐的四列 */
+@media (max-width:640px) and (orientation:portrait){
+  #center>.turnbar{grid-row:13;margin-top:10px}
+  #center>.c-head{grid-row:14}
+  .turnbar:not(.crowd){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .turnbar:not(.crowd) .tbar{display:none}
+  .turnbar:not(.crowd) .tb{min-width:0;flex-wrap:wrap}
+  .turnbar:not(.crowd) .tb b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .c-head,.c-head .meta{align-items:stretch}
+  .c-head .meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+  .c-head .tgrp{display:contents}
+  .c-head .tgrp button,.c-head .gmenu>summary{width:100%;min-height:40px;margin:0;padding:2px 4px;justify-content:center;border-radius:2px;white-space:normal;line-height:1.2}
+  .c-head .gmenu{grid-column:span 2;width:100%;margin:0;justify-self:stretch}
+  .c-head .gmenu>summary{box-sizing:border-box}
+  .c-head .tgrp button{font-size:12.5px;letter-spacing:0}
+  .c-head .tgrp button svg,.c-head .tgrp .lc{display:none}
+}
+/* 手机棋盘格子只有二十几像素宽，「补齐」两个字会盖住服务图标：换成角上的小加号 */
+@media (max-width:640px){
+  #board .sq.need::after{content:'+';top:-1px;right:-1px;left:auto;width:12px;height:12px;padding:0;font-size:12px;line-height:11px;text-align:center;border-radius:50%}
+}
+
+/* ===== 开局页去模板味：纯色标题、一行数字、选项用列表，不再每一项一个圆角框 ===== */
+#setup{background-color:#0f1724;background-image:none}
+.hero h1{margin-top:0}
+.hero h1 small{letter-spacing:.02em}
+.hero h1 span{letter-spacing:.02em;background:none;color:#ff9900;filter:none}
+.hdie{animation:none;background:#fff}
+.hero{position:relative}
+.hero .top{position:absolute;top:0;right:0}
+.hero .cta button.pri{box-shadow:none}
+.hero .stats{gap:4px 18px;margin:18px 0 26px;border:0;background:none}
+.hero .stats div{flex:none;padding:0;border:0}
+.hero .stats b{display:inline;margin-right:4px;font:inherit;font-size:15px;font-weight:700;color:#fff}
+.hero .stats span{font-size:14px;color:#a9b5c3}
+.hero .credit .cr-letter{border-radius:2px;background:none}
+.hero .credit .cr-k{letter-spacing:0}
+.setup-box{border-radius:4px;box-shadow:none}
+.ugbar{border:1px solid var(--line);border-radius:2px;background:var(--surface-soft)}
+.sec .switch,.mulrow,.sec h5 .mulrow.hmul{padding:0;background:none}
+/* 人数：一条分段按钮 */
+#setup .tiles.np{display:flex;flex-wrap:wrap;gap:0;padding-left:1px}
+#setup .tiles.np .tile{flex:1 1 0;min-width:64px;margin:0 0 -1px -1px;padding:9px 6px;border:1px solid var(--control-border);border-radius:0;box-shadow:none;text-align:center}
+#setup .tiles.np .tile::before{display:none}
+#setup .tiles.np .tile:has(>input:checked){z-index:1;border-color:var(--blue);background:var(--info-bg);box-shadow:inset 0 0 0 1px var(--blue)}
+/* 难度、胜利条件、DLC：一个外框里一行一项，名字一列、说明一列 */
+#setup .tiles:not(.np){display:block;border:1px solid var(--line);border-radius:2px}
+#setup .tiles:not(.np) .tile{display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:baseline;gap:2px 12px;padding:9px 14px 9px 40px;border:0;border-radius:0;box-shadow:none}
+#setup .tiles:not(.np) .tile+.tile{border-top:1px solid var(--line2)}
+#setup .tiles:not(.np) .tile::before{top:12px;left:14px}
+#setup .tiles:not(.np) .tile::after{position:static;grid-column:2;width:auto;background:none;font-size:12px}
+#setup .tiles:not(.np) .tile.mode::after{display:none}
+#setup .tiles:not(.np) .tile>b{padding-right:0}
+#setup .tiles:not(.np) .tile>span{margin:0;font-size:13px}
+#setup .tiles:not(.np) .tile:hover{background:var(--surface-soft)}
+#setup .tiles:not(.np) .tile:has(>input:checked){background:var(--info-bg)}
+#setup .tiles.dlc:not(.np) .tile{grid-template-columns:13em minmax(0,1fr);align-items:start}
+#setup .tiles.dlc:not(.np) .tile>span{line-height:22px}
+@media (max-width:560px){#setup .tiles:not(.np) .tile{grid-template-columns:minmax(0,1fr)}#setup .tiles:not(.np) .tile::after{grid-column:1}}
+#setup .tiles.dlc:not(.np)[data-cat=play] .tile:not([data-cat=play]),#setup .tiles.dlc:not(.np)[data-cat=quiz] .tile:not([data-cat=quiz]),#setup .tiles.dlc:not(.np)[data-cat=rs] .tile:not([data-cat=rs]),#setup .tiles.dlc:not(.np)[data-cat=skill] .tile:not([data-cat=skill]){display:none}
+/* DLC 可以收起，标题上写着选了几个 */
+.dlcsec>summary{display:flex;align-items:center;list-style:none;cursor:pointer}
+.dlcsec>summary::-webkit-details-marker{display:none}
+.dlcsec>summary h5{flex:1;margin:0;padding-bottom:12px}
+.dlcsec>summary::after{content:'';flex:none;width:7px;height:7px;margin:0 6px 14px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.dlcsec[open]>summary::after{transform:rotate(-135deg);margin-bottom:8px}
+.dlcsec>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#dlcAll{min-width:20px;padding:0 6px;border-radius:10px;background:#ec7211;color:#16191f;font-size:12px;line-height:20px;text-align:center}
+#dlcAll[hidden]{display:none}
+/* 色组表：五列放得下「应用集成」四个字 */
+.hero .cats{column-gap:8px}
+.hero .cat{gap:5px;padding:7px 4px}
+/* 难度：一排棋盘格，选中的那格下面写它怎么玩 */
+.modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--control-border);background:var(--surface)}
+.mo{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 18px;cursor:pointer;text-align:center}
+.mo+.mo{border-left:1px solid var(--line)}
+.mo::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--mc)}
+.mo input{position:absolute;opacity:0;pointer-events:none}
+.mo img.awsi{width:34px;height:34px}
+.mo b{font-size:14px;line-height:1.3}
+.mo:hover{background:var(--surface-soft)}
+.mo:has(>input:checked){background:var(--info-bg);box-shadow:inset 0 0 0 2px var(--blue)}
+.mo:has(>input:focus-visible){outline:2px solid var(--focus);outline-offset:2px;z-index:1}
+.modeinfo{padding:12px 2px 0;font-size:14px;line-height:1.6}
+.modeinfo p{margin:0}
+.modeinfo .mf{margin-top:4px;font-size:13px;color:var(--mut)}
+@media (max-width:560px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}.mo:nth-child(4){border-left:0}.mo:nth-child(n+4){border-top:1px solid var(--line)}}
+/* 开局页小处：座位两列分开、按钮直角、一行放得下的不折 */
+.names{column-gap:24px}
+.ugbar span{text-wrap:balance}
+.mpbtns button{border-radius:2px}
+.svc-intro .sv-gal a{color:var(--blue)}
+@media (max-width:560px){
+  #setup .tiles.dlc:not(.np) .tile{grid-template-columns:minmax(0,1fr)}
+  .dlctabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .dlctabs button{flex:1 0 auto;padding-left:4px;padding-right:4px;white-space:nowrap}
+  /* 资产管理：一块服务一张卡，名字、级别、运行费一行，按钮在下面横着排 */
+  #modal .box table.mgt,#modal .box table.mgt tbody{display:block}
+  #modal .box table.mgt tr:has(th){display:none}
+  #modal .box table.mgt tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:0 12px;padding:12px}
+  #modal .box table.mgt tr+tr{border-top:1px solid var(--line)}
+  #modal .box table.mgt tr:has(th)+tr{border-top:0}
+  #modal .box table.mgt td{padding:0;border:0;background:none}
+  #modal .box table.mgt td:first-child{font-weight:700}
+  #modal .box table.mgt td:nth-child(2){min-width:0;color:var(--mut)}
+  #modal .box table.mgt td:nth-child(4){grid-column:1/-1;margin-top:10px}
+}
+/* 提示框左边的彩色竖条只留给警告；其余靠底色和间距区分 */
+.qbox,.lastcard,.doc .credit,.svc-intro,.mpnetsum,.hatag,.gdisc,.gacat h5,.gac-bonus,.gwild,#side .ptrap,#sqpop .sp-trap{border-left-width:0}
+.gacat h5,#side .ptrap,#sqpop .sp-trap{padding-left:0}
+.lastcard,.gdisc,.gwild,.hatag{border-left:1px solid var(--line)}
+/* 交易窗：左右两栏，下面实时写清楚换什么 */
+.box.trd .inps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:0 28px}
+.box.trd .icol{display:flex;flex-direction:column;gap:2px;min-width:0}
+.box.trd .icol .ih{margin-top:4px;font-size:15px}
+.box.trd label.cb img.awsi{width:24px;height:24px;flex:none}
+.box.trd label.cb:has(input:disabled) img.awsi{opacity:.4}
+.box.trd label.cb small{display:block;font-size:12px;color:var(--mut)}
+.box.trd label.cb:has(input:checked){background:var(--info-bg)}
+.box.trd .trsum{grid-column:1/-1;position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:12px;padding:10px 0;border-top:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.5}
+.box.trd .trsum b{display:block}
+.box.trd .trsum span{overflow-wrap:anywhere}
+@media (max-width:560px){.box.trd .inps,.box.trd .trsum{column-gap:14px}.box.trd label.cb{gap:6px;font-size:13px}}
+/* ===== 主页：必选在前、可选收起，各区间距统一 ===== */
+body:has(#setup:not([hidden])){background:#0f1724}
+.setup-head{margin-bottom:4px}
+.setup-head h2{font-size:26px}
+.sec{padding:20px 0}
+.sec h5{font-size:16px}
+.modeinfo .mf{line-height:1.5}
+/* DLC 默认收起；选过的话标题上有个数 */
+.dlcsec>summary h5{padding-bottom:0}
+.dlcsec>summary::after{margin-bottom:4px}
+.dlcsec[open]>summary::after{margin-bottom:-4px}
+.dlcsec[open]>summary{margin-bottom:12px}
+.dlcsec>summary:hover h5{color:var(--blue)}
+.ugbar{margin:0;padding:12px 14px}
+.ugbar span{text-wrap:pretty}
+/* 底栏：摘要让位，「开始游戏」永远在同一行最右 */
+@media (min-width:701px){
+  .setup-box>.actbar{flex-wrap:nowrap}
+  .actbar .sum{flex:1 1 0}
+  .actbar button{flex:none;white-space:nowrap}
+  .actbar button:not(.pri){padding:0 16px}
+}
+.actbar .pri{min-width:132px}
+/* 宽屏：封面和表单靠在一起、整体居中 */
+@media (min-width:1221px){#setup{grid-template-columns:minmax(0,700px) minmax(520px,660px);gap:clamp(40px,calc(14vw - 170px),80px);justify-content:center;align-items:start}html[lang=en] .hero .top{top:44px}}
+/* 平板和窄窗口：表单紧跟封面，关于和免责声明放到最后 */
+@media (min-width:600px) and (max-width:1220px),(max-width:1220px) and (orientation:landscape){
+  #setup{display:flex;flex-direction:column;align-items:center;gap:0}
+  .hero{display:contents}
+  .hero>*,.hero .lead{box-sizing:border-box;width:100%;max-width:660px}
+  .hero .top{position:static;height:0;justify-content:flex-end;align-items:flex-start}
+  .setup-box{order:1;margin-top:28px;box-sizing:border-box;max-width:660px}
+  .hero .credit{order:2}
+}
+/* 平板竖着：首屏就有表单和底栏，封面那排按钮重复了 */
+@media (min-width:600px) and (max-width:1220px) and (min-height:900px) and (orientation:portrait){.hero .cta{display:none}}
+
+/* 胜利条件：和难度同一种连排格子，名字、说明、数字各占一行；数字带加减，没勾的数字变淡 */
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--control-border);background:var(--surface)}
+.wi{display:flex;flex-direction:column;min-width:0}
+.wi+.wi{border-left:1px solid var(--line)}
+.wi>label{flex:1;display:grid;grid-template-columns:18px minmax(0,1fr);align-content:start;gap:4px 8px;padding:12px 12px 10px;cursor:pointer}
+.wi>label>input{grid-row:1;width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue);cursor:inherit}
+.wi>label>b{font-size:14px;line-height:20px}
+.wi>label>span{grid-column:2;font-size:13px;line-height:1.5;color:var(--mut);text-wrap:pretty}
+.wn{display:flex;align-items:center;padding:0 12px 12px 38px}
+.wn button{flex:none;width:32px;height:32px;min-height:0;padding:0;border:1px solid var(--control-border);border-radius:0;font-size:17px;font-weight:400;line-height:1}
+.wn input{width:52px!important;height:32px;box-sizing:border-box;margin:0 -1px;padding:0 2px!important;border:1px solid var(--control-border);border-radius:0;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.wn input::-webkit-inner-spin-button,.wn input::-webkit-outer-spin-button{appearance:none;margin:0}
+.wn :is(input,button):focus-visible{position:relative;z-index:1}
+.wn em{margin-left:8px;font-style:normal;font-size:13px;color:var(--ink2);white-space:nowrap}
+.wi:hover{background:var(--surface-soft)}
+.wi:has(>label>input:checked){background:var(--info-bg);box-shadow:inset 0 0 0 2px var(--blue)}
+.wi:not(:has(>label>input:checked)) .wn :is(input,em){color:var(--mut)}
+.wi:has(>label>input:disabled){opacity:.55}
+.wi:has(>label>input:disabled)>label{cursor:default}
+@media (max-width:700px){
+  .wins{grid-template-columns:minmax(0,1fr)}
+  .wi{flex-direction:row;align-items:center}
+  .wi+.wi{border-left:0;border-top:1px solid var(--line)}
+  .wi>label{padding-right:8px}
+  .wn{flex:none;padding:8px 12px 8px 0}
+  .wn button{width:40px;height:44px}
+  .wn input{width:46px!important;height:44px;font-size:16px}
+  .wn em{min-width:2em}
+}
+@media (max-width:359px){.wi:has(.wn){flex-direction:column;align-items:stretch}.wn{padding:0 12px 12px 38px}}
+/* ===== 竖屏手机（宽不到 600）：对局一屏放下，弹窗贴底，开局页先出表单。和 ui/10-modal.js 的 TALL_MQ 同一条 ===== */
+.sq{grid-row:var(--br);grid-column:var(--bc)}
+@media (max-width:599px) and (orientation:portrait){
+  /* 棋盘竖排 11×15：--cw 格宽、--ch 格高。屏幕矮就整体缩小，屏幕高就把格子拉高一点，留给价格 */
+  #game{padding:0;gap:12px}
+  .frame{padding:0;border:0;border-bottom:1px solid var(--line)}
+  .frame>.gt{display:none}
+  #board{--room:calc(100vh - var(--mbar-h,66px) - 58px);--cw:min(calc((100vw - 8px) / 11.6),calc(var(--room) / 15.6));--ch:min(calc(var(--room) / 15.6),calc(var(--cw) * 1.3));
+    container-type:normal;min-width:0;justify-content:center;border:0;padding:0 0 6px;
+    grid-template-columns:calc(var(--cw) * 1.3) repeat(9,var(--cw)) calc(var(--cw) * 1.3)!important;
+    grid-template-rows:auto calc(var(--ch) * 1.3) repeat(13,var(--ch)) calc(var(--ch) * 1.3)!important}
+  .sq{grid-row:var(--tr);grid-column:var(--tc)}
+  #board .sq{border:1px solid var(--line2)}
+  #board .sq .art{position:relative}
+  #board .sq :is(.art img.awsi){width:calc(var(--cw) * .66)!important;height:calc(var(--cw) * .66)!important}
+  #board .sq.corner :is(.art img.awsi){width:calc(var(--cw) * .86)!important;height:calc(var(--cw) * .86)!important}
+  #board .toks{inset:-8px!important;display:flex!important;flex-flow:row wrap;justify-content:center;align-content:center;gap:1px;width:auto}
+  #board .toks .pawn{width:15px;height:15px;font-size:9px;margin:0}
+  #board .toks.many .pawn{width:11px;height:11px;font-size:7px}
+  .trapb{width:10px;height:14px}
+  /* 回合条：一行，每人一格；人多就横着划 */
+  #center>.turnbar:not(.never){grid-row:1;grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:4px;max-width:none;width:calc(100vw - 8px);margin:4px 0 6px;padding:0;border:0;overflow-x:auto;scrollbar-width:none}
+  #center>.turnbar .tbar{display:none}
+  #center>.turnbar .tb{flex:1 0 0;min-width:84px;min-height:44px;box-sizing:border-box;flex-wrap:nowrap;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:0 6px;padding:3px 6px;overflow:hidden}
+  #center>.turnbar .tb .pawn{grid-row:1/3}
+  #center>.turnbar .tb b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  #center>.turnbar .tb i{font-size:12px;font-weight:700;color:var(--ink)}
+  #center>.turnbar .tb .tba,#center>.turnbar .tb em{display:none}
+  /* 棋盘中间 */
+  #center>.cmain{display:flex!important;flex-direction:column;justify-content:space-evenly;align-items:center;gap:6px;grid-row:3/16;grid-column:2/11;min-width:0;min-height:0;padding:8px;overflow-y:auto;text-align:center}
+  #center>.cmain>*{flex:none;max-width:100%}
+  #center .cmain .c-head{display:block;border:0;padding:0;margin:0}
+  #center .cmain h1{position:absolute;left:-9999px}   /* 只留给读屏 */
+  #center .cmain .sub{font-size:12px;line-height:1.5;color:var(--mut)}
+  #center .cmain .sub .mi{display:inline;white-space:normal}
+  #center .cmain .stage{display:flex!important;flex-direction:column;align-items:center;gap:8px;width:100%;order:0}
+  #center .cmain .stage>.dice .die{width:calc(var(--cw) * 1.7);height:calc(var(--cw) * 1.7)}
+  #center .cmain .stage>.who{font-size:18px}
+  #center .cmain .stage>.st{font-size:13px}
+  #center .cmain .stage>.here{margin:4px 0 0;width:100%;text-align:left}
+  .pchips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--mut)}
+  .pchips span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .pchips b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .pchips img.awsi{width:18px;height:18px}
+  #center .plog{width:100%;max-height:none;padding:0;border:0;font-size:12px;line-height:1.5;text-align:left;overflow:visible}
+  #center .plog>div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0;border:0}
+  #center .plog .lt{display:none}
+  /* 「更多」面板 */
+  .msbg,.msheet{display:none}
+  #center.mopen>.msbg{display:block;position:fixed;inset:0;z-index:6;background:rgba(15,23,36,.45)}
+  #center.mopen>.msheet{display:block;position:fixed;left:0;right:0;bottom:var(--mbar-h,66px);z-index:6;max-height:calc(100vh - var(--mbar-h,66px) - 72px);overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 16px;background:var(--surface);border-radius:14px 14px 0 0;outline:0}
+  .msheet .row.more{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:auto!important;margin:0 0 16px}
+  .msheet .row.more button{width:100%;min-height:44px;white-space:normal;line-height:1.25}
+  .msheet .cright{margin:0!important;padding:0!important;border:0!important;max-width:none!important}
+  .msheet .lastcard{margin-top:14px}
+  .msheet .c-head{display:block;margin:0;padding:4px 0 0!important;border:0}
+  .msheet .todo>span:first-child:not(.full){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .msheet .todo.dim{display:none}   /* 只是提示、没有按钮的行不占地方 */
+  .mhelp{margin-top:12px;border-top:1px solid var(--line2)}
+  .mhelp>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;font-weight:700;list-style:none;cursor:pointer}
+  .mhelp>summary::-webkit-details-marker{display:none}
+  .mhelp>summary::after{content:'▸';color:var(--mut)}
+  .mhelp[open]>summary::after{content:'▾'}
+  .mhelp:not([open])>.c-head{display:none!important}
+  .msheet .gm{top:auto;bottom:calc(100% + 4px);max-height:50vh;overflow-y:auto}
+  /* 底栏：左边「更多」，右边主按钮 */
+  #mbar .mmore{order:-1;flex:0 0 auto;min-width:76px;padding:0 14px}
+  #mbar button:not(.mmore){max-width:none}
+  #mbar:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mbar:has(>button:nth-child(4)){grid-template-columns:auto repeat(2,minmax(0,1fr))}
+  #mbar:has(>button:nth-child(3))>button:first-child{order:-2}
+  #side{padding:0 8px 8px;box-sizing:border-box}
+  /* 点回合条上的玩家：他的卡从底部升起来，别人的卡和日志先藏着；外面那圈暗色是阴影 */
+  #side.popen{display:block!important;position:fixed;left:0;right:0;bottom:var(--mbar-h,66px);z-index:6;width:auto!important;max-height:calc(100vh - var(--mbar-h,66px) - 72px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 0 8px;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 0 0 200vmax rgba(15,23,36,.45);outline:0}
+  #side.popen .plist{display:block!important;max-height:none!important;overflow:visible!important;padding:0}
+  #side.popen :is(.logpanel,.pl:not(.pon)){display:none!important}
+  #side.popen .pl{margin:0;border:0!important;box-shadow:none!important}
+  .pshead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 14px;background:var(--surface);border-bottom:1px solid var(--line2);font-size:14px}
+  .pshead button{min-height:40px}
+  /* 弹窗贴底、占满宽，按钮等宽 */
+  .modal:not(.min){align-items:flex-end;padding:0}
+  .modal:not(.min)>.box{max-width:none!important;max-height:calc(100vh - 40px);border:0;border-radius:14px 14px 0 0}
+  .box h3{padding:12px 14px;font-size:17px}
+  .box .mb>.grp.bcard{border:0}
+  .box .mb>.grp.bcard>.gt{position:static;padding:0 0 8px}
+  .box .mb>.grp.bcard>.gb{padding:0 0 8px}
+  .box .btns{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  .box:not(.pick,.quiz,.opts,.rep) .btns>button{flex:1 1 0;min-height:46px;white-space:normal;line-height:1.25}
+  .box:not(.pick,.quiz,.opts,.rep) .btns>button.pri{flex-grow:1.6}
+  .box:not(.pick,.quiz,.opts,.rep) .btns:has(>button:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .box:not(.pick,.quiz,.opts,.rep) .btns:has(>button:nth-child(3))>:is(:first-child:nth-last-child(odd)){grid-column:1/-1}
+  /* 开局页：标题、表单、最后才是关于和免责声明 */
+  #setup{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:14px 0 0}
+  .hero{display:contents}
+  .hero>:not(.setup-box){margin-left:14px;margin-right:14px}
+  .hero .top,.hero .stats,.hero .cta{display:none}
+  .hero h1 span{font-size:40px}
+  .hero h1 small{font-size:14px;margin-bottom:4px}
+  .hero h1{margin-bottom:8px}
+  .hero .lead{font-size:14px;line-height:1.6}
+  .hero .learn-links{margin-top:8px;margin-bottom:12px}
+  .setup-box{order:1}
+  .hero .credit{order:2;margin-top:20px;margin-bottom:24px}
+  .setup-head h2{font-size:22px}
+  .actbar .pri{min-width:0}
+  .sec h5.h5sw>.h5ctl{margin-left:0;width:100%;justify-content:space-between}
+  .setup-head{align-items:center}
+  .ugbar{flex-wrap:nowrap;align-items:center;padding:10px 12px}
+  .ugbar button{flex:none}
+  .setup-box>.actbar{gap:6px 8px}
+  .setup-box>.actbar button.lg{font-size:14px;line-height:1.2;padding:4px 6px;min-height:46px;white-space:normal}
+  .actbar .sum br{display:none}
+  .actbar .sum b::after{content:' · ';font-weight:400}
+}
+@supports (height:1svh){
+  @media (max-width:599px) and (orientation:portrait){
+    #board{--room:calc(100svh - var(--mbar-h,66px) - 58px)}
+    .modal:not(.min)>.box{max-height:calc(100svh - 40px)}
+    #center.mopen>.msheet,#side.popen{max-height:calc(100svh - var(--mbar-h,66px) - 72px)!important}
+  }
+}
+/* 格子够高（一般手机竖屏）：图标下面写买价或过路费；浏览器地址栏占掉一截时（可见高 620–720）图标缩小一点让出位置 */
+@media (max-width:599px) and (min-width:360px) and (min-height:620px) and (max-height:719px) and (orientation:portrait){#board .sq:not(.corner) :is(.art img.awsi){width:calc(var(--cw) * .56)!important;height:calc(var(--cw) * .56)!important}}
+@media (max-width:599px) and (min-width:360px) and (min-height:620px) and (orientation:portrait){
+  #board .sq:not(.corner)>.txt{display:flex!important;align-items:center;padding:0;line-height:1}
+  #board .sq>.txt>*{display:none!important}
+  #board .sq>.txt>:is(.pr,.rent){display:block!important;margin:1px 0 0;padding:0;border:0;background:none;font-size:10px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+  #board .sq>.txt>.rent{font-size:9px;letter-spacing:-.05em}
+  #board .sq>.txt>.rent.off{display:none!important}
+  #board .sq>.txt>.rent .rk,#board .sq>.txt>.rent .tk{display:none}
+  #board .sq>.txt>.rent .tk2{display:inline}
+}
 </style>
 <style id="i18n-css">html[lang=en] .tile.lock::after{content:"Required for Hell Mode"}
 html[lang=ja] .tile.lock::after{content:"地獄モードでは必須"}
@@ -2942,11 +3271,10 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
 <div id="setup">
   <section class="hero" id="hero"></section>
   <div class="setup-box">
-    <div class="ugbar"><div><b>UG 活动局</b><span>线下活动用：娱乐模式 + 边玩边答题，打 12 轮或 30 分钟（先到为准），4 人一桌</span></div><button class="pri" type="button" data-act="ugPreset">一键开局</button></div>
-    <div class="setup-head"><h2>新建一局</h2><span class="muted">五步设置，随时可以点「先看玩法」</span></div>
+    <div class="setup-head"><h2>新建一局</h2></div>
     <div id="resume"></div>
     <div class="sec">
-      <h5 class="h5sw"><i>01</i>玩家<span class="h5ctl"><label class="switch hsw" title="开局每人发 3 张角色卡，自己挑一张；挑走的别人拿不到。不勾就随机分"><input type="checkbox" id="rolePick"><span class="tg"></span><b>三选一挑角色</b><span class="muted">不开就随机分</span></label><button type="button" class="sm" data-act="playerGallery" title="所有角色卡：起始资金、能力、弱点、专属技能">玩家图鉴</button></span></h5>
+      <h5 class="h5sw" role="heading" aria-level="3">玩家<span class="h5ctl"><label class="switch hsw" title="开局每人发 3 张角色卡，自己挑一张；挑走的别人拿不到。不勾就随机分"><input type="checkbox" id="rolePick"><span class="tg"></span><b>三选一挑角色</b><span class="muted">不开就随机分</span></label><button type="button" class="sm" data-act="playerGallery" title="所有角色卡：起始资金、能力、弱点、专属技能">玩家图鉴</button></span></h5>
       <div class="tiles np">
         <label class="tile"><input type="radio" name="np" value="2" data-act-change="renderNames"><b>2 人</b></label>
         <label class="tile"><input type="radio" name="np" value="3" checked data-act-change="renderNames"><b>3 人</b></label>
@@ -2956,33 +3284,35 @@ html[lang=ja] .gwild[open] summary::after{content:"折りたたむ"}</style>
       <div class="names" id="names"></div>
     </div>
     <div class="sec">
-      <h5 class="h5sw"><i>02</i>难度<span class="h5ctl"><label class="switch hsw" title="付过路费、买服务时先答一道亚马逊云科技的题，答对就打折；难度选「学习模式」会自动打开"><input type="checkbox" id="learn"><span class="tg"></span><b>边玩边答题</b></label><label class="mulrow hmul" title="Health 卡和 re:Invent 卡上的金额（领钱、罚款）都乘这个倍率；每轮随机是每一轮在 0.5–2 倍之间换一次"><b>卡牌倍率</b><select id="cmul" aria-label="卡牌倍率"><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="rand">每轮随机</option></select></label></span></h5>
-      <div class="tiles">
-        <label title="只留 20 个常用服务，其余变成盲盒格；经过起点、掷出对子都送卡；没有技术债和下线；默认 10 轮" class="tile mode"><input type="radio" name="diff" value="party"><b>娱乐模式</b><span>20 个常用服务，其余是盲盒格；默认 10 轮，节奏最快</span></label>
-        <label title="基础规则、卖回亚马逊云科技、运行费与请求费、维护窗口与复盘、Spot 购买" class="tile"><input type="radio" name="diff" value="basic"><b>入门局</b><span>只有基础规则：买服务、收过路费、运行费、维护窗口</span></label>
-        <label title="再加升级附加费、技术债、新账户保护期（前 2 轮过路费最多 $50）、季度财报、旧版本停止支持" class="tile"><input type="radio" name="diff" value="std" checked><b>标准局</b><span>再加技术债、新账户保护期、季度财报</span></label>
-        <label title="再加主动行动、完整交易、Savings Plans / RI" class="tile"><input type="radio" name="diff" value="full"><b>完整局</b><span>再加主动行动、完整交易、Savings Plans / RI</span></label>
-        <label title="标准局规则 + 必答题、错题本；没勾题库 DLC 时自动用云从业者题库；不限轮数" class="tile mode"><input type="radio" name="diff" value="study"><b>学习模式</b><span>标准局 + 必答题、错题本，不限轮数</span></label>
-        <label class="tile mode" title="完整局规则，4 个玩法 DLC、高速部署和全部题库都开，必须边玩边答题，卡牌 ×2；过路费每 5 轮 +1.5 倍、卡牌金额跟着全额涨，答对只减 30% 过路费；没有新账户保护期，起点只领 $150，卖回亚马逊云科技只有 6 折；Well-Architected 每条 2 分且共 18 分；每个角色多一条地狱限制"><input type="radio" name="diff" value="hell"><b>地狱模式</b><span>完整局 + 全部 DLC，必答题，卡牌 ×2</span></label>
+      <h5 class="h5sw" role="heading" aria-level="3">难度<span class="h5ctl"><label class="switch hsw" title="付过路费、买服务时先答一道亚马逊云科技的题，答对就打折；难度选「学习模式」会自动打开"><input type="checkbox" id="learn"><span class="tg"></span><b>边玩边答题</b></label><label class="mulrow hmul" title="Health 卡和 re:Invent 卡上的金额（领钱、罚款）都乘这个倍率；每轮随机是每一轮在 0.5–2 倍之间换一次"><b>卡牌倍率</b><select id="cmul" aria-label="卡牌倍率"><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="rand">每轮随机</option></select></label></span></h5>
+      <div class="modes" role="radiogroup" aria-label="难度">
+        <label title="只留 20 个常用服务，其余变成盲盒格；经过起点、掷出对子都送卡；没有技术债和下线；默认 10 轮" class="mo"><input type="radio" name="diff" value="party"><b>娱乐模式</b></label>
+        <label title="基础规则、卖回亚马逊云科技、运行费与请求费、维护窗口与复盘、Spot 购买" class="mo"><input type="radio" name="diff" value="basic"><b>入门局</b></label>
+        <label title="再加升级附加费、技术债、新账户保护期（前 2 轮过路费最多 $50）、季度财报、旧版本停止支持" class="mo"><input type="radio" name="diff" value="std" checked><b>标准局</b></label>
+        <label title="再加主动行动、完整交易、Savings Plans / RI" class="mo"><input type="radio" name="diff" value="full"><b>完整局</b></label>
+        <label title="标准局规则 + 必答题、错题本；没勾题库 DLC 时自动用云从业者题库；不限轮数" class="mo"><input type="radio" name="diff" value="study"><b>学习模式</b></label>
+        <label class="mo" title="完整局规则，4 个玩法 DLC、高速部署和全部题库都开，必须边玩边答题，卡牌 ×2；过路费每 5 轮 +1.5 倍、卡牌金额跟着全额涨，答对只减 30% 过路费；没有新账户保护期，起点只领 $150，卖回亚马逊云科技只有 6 折；Well-Architected 每条 2 分且共 18 分；每个角色多一条地狱限制"><input type="radio" name="diff" value="hell"><b>地狱模式</b></label>
       </div>
+      <div class="modeinfo" id="modeInfo" aria-live="polite"></div>
     </div>
     <div class="sec">
-      <h5><i>03</i>胜利条件<span class="muted" title="经典胜利（只剩一个人没破产）一直生效；不勾轮数上限也最多打 50 轮，打满按估值排名（学习模式不限轮数）">可以多选，谁先达成谁赢；只剩一人没破产也直接赢</span></h5>
-      <div class="tiles win">
-        <label class="tile ck"><input type="checkbox" id="winWA"><b>Well-Architected</b><span>谁先凑齐六大支柱谁赢；难度越高每条要的分越多</span></label>
-        <label class="tile ck"><input type="checkbox" id="winRounds" checked><b>轮数上限</b><span>打满 <input type="number" id="rounds" inputmode="numeric" value="15" min="5" max="50" aria-label="轮数"> 轮按估值排名</span></label>
-        <label class="tile ck"><input type="checkbox" id="winTimed"><b>限时</b><span><input type="number" id="minutes" inputmode="numeric" value="90" min="5" max="600" aria-label="分钟数"> 分钟到了按估值算分</span></label>
+      <h5 role="heading" aria-level="3">胜利条件<span class="muted" title="经典胜利（只剩一个人没破产）一直生效；不勾轮数上限也最多打 50 轮，打满按估值排名（学习模式不限轮数）">可以多选，谁先达成谁赢；只剩一人没破产也直接赢</span></h5>
+      <div class="wins">
+        <div class="wi"><label><input type="checkbox" id="winWA"><b>Well-Architected</b><span>谁先凑齐六大支柱谁赢；难度越高每条要的分越多</span></label></div>
+        <div class="wi"><label><input type="checkbox" id="winRounds" checked><b>轮数上限</b><span>打满后按估值排名</span></label><span class="wn"><button type="button" data-act="stepNum" data-arg="rounds,-1" aria-label="减少轮数">−</button><input type="number" id="rounds" inputmode="numeric" value="15" min="5" max="50" aria-label="轮数"><button type="button" data-act="stepNum" data-arg="rounds,1" aria-label="增加轮数">+</button><em>轮</em></span></div>
+        <div class="wi"><label><input type="checkbox" id="winTimed"><b>限时</b><span>到时间按估值排名</span></label><span class="wn"><button type="button" data-act="stepNum" data-arg="minutes,-5" aria-label="减少分钟数">−</button><input type="number" id="minutes" inputmode="numeric" value="90" min="5" max="600" aria-label="分钟数"><button type="button" data-act="stepNum" data-arg="minutes,5" aria-label="增加分钟数">+</button><em>分钟</em></span></div>
       </div>
     </div>
     <div class="sec mp">
-      <h5 class="h5sw"><i>04</i>联机<span class="muted">可选：各用各的电脑或手机，画面实时同步</span><span class="h5ctl"><button type="button" class="sm icotxt" data-act="mpNetDialog" title="连不上时先在两台设备上各测一次：信令服务器、点对点、公网地址、中继"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>联机设置和测试</button></span></h5>
+      <h5 class="h5sw" role="heading" aria-level="3">联机<span class="muted">可选：各用各的电脑或手机，画面实时同步</span><span class="h5ctl"><button type="button" class="sm icotxt" data-act="mpNetDialog" title="连不上时先在两台设备上各测一次：信令服务器、点对点、公网地址、中继"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>联机设置和测试</button></span></h5>
       <div class="mprow"><div id="mpbox" class="mpbtns"><button data-act="mpUI" data-arg="host">创建房间</button><button data-act="mpUI" data-arg="join">加入房间</button></div></div>
     </div>
-    <div class="sec">
-      <h5><i>05</i>DLC 扩展包<span class="muted">可选，可以多选；每个包加一套规则、卡牌和题目</span></h5>
+    <details class="sec dlcsec" id="dlcSec">
+      <summary><h5 role="heading" aria-level="3">DLC 扩展包<span class="muted">可选，可以多选；每个包加一套规则、卡牌和题目</span><span class="dlcn" id="dlcAll" hidden></span></h5></summary>
       <div class="dlctabs" role="tablist" aria-label="DLC 分类" id="dlcTabs"></div>
       <div class="tiles dlc" id="dlcTiles" role="tabpanel" data-cat="play" aria-labelledby="dlct-play"></div>
-    </div>
+    </details>
+    <div class="ugbar"><div><b>UG 活动局</b><span>线下活动用：娱乐模式 + 边玩边答题，打 12 轮或 30 分钟（先到为准），4 人一桌</span></div><button type="button" data-act="ugPreset">一键开局</button></div>
     <div class="btns end actbar"><span class="sum" id="setupSum" aria-live="polite"></span><button class="lg" data-act="practice" title="不玩棋盘，只刷题；答错的进错题本">刷题模式</button><button class="lg" data-act="showManual">先看玩法</button><button class="pri lg" id="startBtn" data-act="startFromSetup">开始游戏</button></div>
   </div>
 </div>

@@ -89,6 +89,7 @@ test('观战界面：独立邀请、手机只读操作、资料和外观可用�
     await a.evaluate(() => localStorage.setItem(KEY, '本机原有存档'));
     await connectRTC(host, a, await observerHello(host)); await sameState(host, [a]); const before = await state(host);
     await expect(a.locator('.mpme')).toHaveText('受邀观战 · 只读');
+    await a.locator('#mbar .mmore').click(); await a.locator('#center .mhelp > summary').click();   // 竖屏手机：「对局」菜单收在「更多」面板里
     await a.locator('#center .gmenu').evaluate(e => { e.open = true; });
     await expect(a.locator('button[data-act="renameDialog"]')).toBeHidden();
     await expect(a.locator('button[data-act="MP.proposeEnd"]')).toBeHidden();

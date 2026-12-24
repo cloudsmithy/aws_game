@@ -4,9 +4,11 @@ import { UI } from '../core/02b-ui-port.js';
 import { BAL, GRP, IX, N, SQ, effIn, grpN, isInst } from '../rules/03-services.js';
 import { CATS, COMBOS, INC } from '../rules/04-roles-combos-cards.js';
 import { dlcOn, flyTo } from '../rules/05-dlc.js';
+import { qPoolS } from '../rules/06-qbank.js';
 import { F, P, S, active, availCard, cur, effActive, hasCombo, inPlay, log, nm, ownedBy, owns, singleAZ, sqn, turnNo } from './07-state.js';
 import { cardAmt, credit, pay, withGain } from './08-money.js';
 import { baseRent, forceDown } from './09-rent.js';
+import { askSeat } from './12-quiz.js';
 import { moveSteps, sendToJail } from './13-move.js';
 import { land } from './15-land.js';
 import { ensureInc } from './16-deck.js';
@@ -85,6 +87,9 @@ export async function skipOrPay(p, what, cost = 80, how = _t(3143, "立刻处理
 // 社交卡（投票、接龙、分享会……）一台设备轮流玩时不再一人一个弹窗：桌长在一个窗里填完。要两位以上真人表态、而且都在这台设备上才合并
 // （联机时有人在远端，照旧发到各自的设备上）；电脑的结果先算好，在窗里只读列出来。模拟（SIM）照旧逐人走，平衡数据不变
 export const tableOK = list => !SIM && list.filter(o => !isAI(o.id)).length > 1 && !(MP.role === 'host' && list.some(o => MP.isRemote(o.id)));
+// 要当场开口讲、大家来判的卡：讲的人是真人、听的人里也有真人才照着讲；有一边是电脑就改成从题库出题、游戏判（askSeat）。
+// 模拟（SIM）里全是电脑，照旧按概率走，平衡数据不变
+export const canTalk = p => SIM || (!isAI(p.id) && S.players.some(o => inPlay(o) && o.id !== p.id && !isAI(o.id)));
 // 名字里已经写着「电脑」（哪种语言都算，_trAny）就不再加后缀：联机时默认名字「电脑 2」是房主那台的语言起的
 export const aiName = o => _trAny(2721, "电脑", "")(o.name) ? o.name : o.name + _t(2722, "（电脑）");
 // 现场投票，返回投了「是」的人：真人自己点（合并时桌长在一个窗里勾）；电脑按 pYes 的概率投「是」
@@ -215,7 +220,9 @@ export async function incident(p, id) {
     case 15: {
       if (await tryCancel(p, id)) return;
       const others = S.players.filter(o => inPlay(o) && o.id !== p.id);
-      if (others.length) { const y = await vote(others, _tf(3203, "{$0} 的安全审计过关吗？", p.name), _tf(3204, "<p>你是审计员：问 {$0} 一个安全问题（比如根用户开 MFA 了吗、S3 桶是公开的吗、密钥多久轮换一次），听完判断。</p>", nm(p)), _t(3205, "过关"), _t(3206, "不过关"), 0.5); if (y * 2 > others.length) { log(_tf(3207, "✅ {$0} 的安全审计通过了", nm(p))); return; } }
+      if (!canTalk(p)) {
+        if (await askSeat(p, 'sec', _tf(5747, "{$0} 的安全审计：答对这道题就过关", p.name))) { log(_tf(3207, "✅ {$0} 的安全审计通过了", nm(p))); return; }
+      } else if (others.length) { const y = await vote(others, _tf(3203, "{$0} 的安全审计过关吗？", p.name), _tf(3204, "<p>你是审计员：问 {$0} 一个安全问题（比如根用户开 MFA 了吗、S3 桶是公开的吗、密钥多久轮换一次），听完判断。</p>", nm(p)), _t(3205, "过关"), _t(3206, "不过关"), 0.5); if (y * 2 > others.length) { log(_tf(3207, "✅ {$0} 的安全审计通过了", nm(p))); return; } }
       await skipOrPay(p, _t(714, "安全审计没过"), 80, _t(3208, "加急整改")); break;
     }
     case 3: {
@@ -263,6 +270,10 @@ export async function incident(p, id) {
       log(_tf(3230, "{$0} 的 {$1} 挂了，变成 Impaired，交 ${$2} {$3}", nm(p), sqn(i), paid, id === 11 ? _t(3228, "紧急恢复") : _t(3229, "重新启动到新的硬件上"))); break;
     }
     case 12: {
+      if (!canTalk(p)) {
+        if (await askSeat(p, qPoolS(SQ[IX.cloudwatch]), _tf(5748, "{$0} 凌晨 3 点被告警叫醒：答对这道题就算处理好了，领 ${$1} 加班费", p.name, cardAmt(50)))) { log(_tf(5749, "{$0} 半夜把告警处理好了，领 ${$1} 加班费", nm(p), credit(p, 50))); return; }
+        await skipOrPay(p, _t(702, "凌晨 3 点被告警叫醒"), 80, _t(3236, "请值班同事处理")); return;
+      }
       const told = await UI.ask({ who: p.id, title: _tf(3231, "{$0}：讲一次半夜被告警叫醒的经历", p.name), html: _t(3232, "<p>你（或者你同事）凌晨被告警叫醒是什么情况？讲出来了大家点头就算。</p>"), buttons: [{ label: _t(3233, "讲出来了"), value: true, cls: 'pri' }, { label: _t(3234, "讲不出来"), value: false }] });
       if (told) { log(_tf(3235, "{$0} 讲了一次半夜被叫醒的经历，领 ${$1} 加班费", nm(p), credit(p, 50))); return; }
       await skipOrPay(p, _t(702, "凌晨 3 点被告警叫醒"), 80, _t(3236, "请值班同事处理")); return;

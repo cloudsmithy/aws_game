@@ -85,6 +85,7 @@ test('图鉴、玩法、事件卡与手机布局支持黑夜模式，外观文�
   }
   await page.setViewportSize({ width:390,height:844 });
   await page.goto(file);
+  await page.locator('#dlcSec > summary').click();
   for (const category of ['play', 'quiz', 'rs', 'skill']) {
     await page.locator('#dlct-'+category).click();
     await expect(page.locator('#dlcTiles .tile:visible')).not.toHaveCount(0);

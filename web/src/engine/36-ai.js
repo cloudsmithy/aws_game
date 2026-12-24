@@ -9,9 +9,11 @@ import { rentAt } from './11b-rent-info.js';
 import { doRoll, endTurn, jailAct, nextTurn } from './14-turn.js';
 import { landHere } from './15-land.js';
 import { payRefactor, refactorCost } from './17-health.js';
+import { aiBury, buyReinvent, reiBuyCost } from './18-reinvent.js';
 import { resolveDebts } from './20-bankrupt.js';
 import { aiRoleSkill } from './21-skills.js';
 import { aiSpeed } from './22-speed.js';
+import { CH_COST, aiChallenge, aiOffer } from './25-trade.js';
 import { checkOver } from './26a-pillars-win.js';
 import { MP } from '../net/40-host-sync.js';
 // ================= 电脑玩家 =================
@@ -120,6 +122,20 @@ export async function aiPreRoll(p, sent) {
   await resolveDebts(); if (checkOver()) return true; if (!cur().alive) { await nextTurn(); return true; }
   S.phase = S.nextPhase || 'roll'; S.nextPhase = null; return false;
 }
+// 电脑结算完、交棒前主动做的事（游戏里的 aiKick 和模拟共用）：提交易补架构、埋 Health 卡、花钱抽 re:Invent 卡、出题考人。
+// 每样都留够现金才做。返回 true：局结束了，或者电脑破产、已经换到下一位，调用方别再 endTurn
+export async function aiActive(p) {
+  if (!p || !p.alive || p.jail !== null || p.debt.length || S.over) return false;
+  S.phase = 'busy'; S.uiPrev = 'post'; S.nextPhase = null;
+  try {
+    await aiOffer(p, RES * 1.5);
+    await aiBury(p, RES * 5);
+    if (p.cash - reiBuyCost(p) >= RES * 3) await buyReinvent();
+    if (p.alive && p.cash - CH_COST >= RES) await aiChallenge(p);
+  } catch (e) { if (SIM) throw e; UI.reportErr(e); }
+  await resolveDebts(); if (checkOver()) return true; if (!cur().alive) { await nextTurn(); return true; }
+  S.phase = S.nextPhase || 'post'; S.nextPhase = null; return false;
+}
 export let aiTimer = 0;
 // 电脑在玩的时候可以暂停（电脑在房主那台跑，只有房主那边有这个按钮：电脑的回合和电脑答弹窗都会停在原地，点「继续」接着跑）
 export let AI_PAUSE = false;
@@ -134,7 +150,10 @@ export function aiKick() {
   aiTimer = setTimeout(() => {
     aiTimer = 0;
     // 电脑结算完（post）：停一下让人看清，再自动轮到下一位；弹窗、新手引导开着或暂停时接着等
-    if (S && !S.over && isAI(S.cur) && S.phase === 'post' && UI.modalHidden() && !UI.viewOpen() && !UI.tourOpen() && !AI_PAUSE) { aiBuild(cur()); return endTurn(); }
+    if (S && !S.over && isAI(S.cur) && S.phase === 'post' && UI.modalHidden() && !UI.viewOpen() && !UI.tourOpen() && !AI_PAUSE) {
+      aiBuild(cur());
+      return (async () => { if (await aiActive(cur())) return; if (S.phase === 'post') return endTurn(); UI.save(); UI.render(); })();
+    }
     if (!S || S.over || !isAI(S.cur) || S.phase !== 'roll' || !UI.modalHidden() || UI.viewOpen() || UI.tourOpen() || AI_PAUSE) return aiKick();
     const p = cur(), wasIn = p.jail !== null;
     // 掷骰子前重构、发动技能清了技术债被送进维护窗口（debtCleared）：和真人一样这回合到此为止（uiAction 的 nextPhase 'post'），

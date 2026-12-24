@@ -1,0 +1,71 @@
+<block wx:for="{{list}}" wx:key="index">
+  <rich-text wx:if="{{item.t === 'rich'}}" class="rich" nodes="{{item.nodes}}"></rich-text>
+
+  <view wx:elif="{{item.t === 'acts'}}" class="acts">
+    <view wx:if="{{item.title}}" class="acts-t">{{item.title}}</view>
+    <rich-text wx:if="{{item.nodes.length}}" nodes="{{item.nodes}}"></rich-text>
+    <view class="acts-b">
+      <view wx:for="{{item.btns}}" wx:for-item="b" wx:key="index" class="act {{b.cls}} {{b.desc ? 'wide' : ''}} {{b.disabled || locked ? 'off' : ''}}" hover-class="{{b.disabled || locked ? 'none' : 'press'}}" data-v="{{b.v}}" data-off="{{b.disabled}}" bindtap="pick" aria-role="button">
+        <text class="act-l">{{b.label}}</text>
+        <text wx:if="{{b.desc}}" class="act-d">{{b.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{item.t === 'card' && item.d}}" class="card {{item.d.kind}}">
+    <view class="card-h">{{item.d.head}}</view>
+    <view class="card-t"><image src="{{item.d.icon}}" class="card-i" /><text>{{item.d.n}}</text></view>
+    <view class="card-e">{{item.d.eff}}</view>
+    <view wx:if="{{item.d.mul}}" class="note">{{item.d.mul}}</view>
+    <view wx:if="{{item.d.im}}" class="card-s"><text class="k">免疫条件</text>{{item.d.im}}</view>
+    <view wx:if="{{item.d.tip}}" class="card-s"><text class="k">知识点</text>{{item.d.tip}}</view>
+  </view>
+
+  <view wx:elif="{{item.t === 'role'}}" class="role">
+    <view class="role-h">
+      <view wx:if="{{item.who}}" class="pawn" style="background:{{item.who.c}}"></view>
+      <view class="role-n"><text wx:if="{{item.who}}" class="who">{{item.who.n}}</text>{{item.n}}<text wx:if="{{item.rs}}" class="tag">代理商</text></view>
+      <view class="role-c">${{item.cash}}</view>
+    </view>
+    <view class="role-l"><text class="k">能力</text>{{item.ab}}</view>
+    <view class="role-l"><text class="k">弱点</text>{{item.wk}}</view>
+    <view wx:if="{{item.sk}}" class="role-l"><text class="k">技能</text>{{item.sk}}</view>
+    <view wx:if="{{item.hell}}" class="role-l bad"><text class="k">地狱</text>{{item.hell}}</view>
+  </view>
+
+  <view wx:elif="{{item.t === 'prop' && item.d}}" class="prop">
+    <view wx:if="{{item.d.bare}}" class="note">{{item.d.sub}}</view>
+    <view wx:else class="prop-h">
+      <image src="{{item.d.icon}}" class="prop-i" />
+      <view class="prop-n"><view class="b">{{item.d.n}}</view><view wx:if="{{item.d.sub}}" class="note">{{item.d.sub}}</view></view>
+      <view wx:if="{{item.d.price}}" class="prop-p">{{item.d.price}}</view>
+    </view>
+    <view wx:if="{{item.d.text}}">{{item.d.text}}</view>
+    <block wx:else>
+      <view wx:if="{{item.d.run}}" class="facts">
+        <view class="fact"><text class="k">主人</text><text>{{item.d.owner ? item.d.owner.n : '没人买'}}</text></view>
+        <view wx:if="{{item.d.rent}}" class="fact"><text class="k">过路费</text><text>{{item.d.rent}}</text></view>
+        <view class="fact"><text class="k">每圈运行费</text><text>{{item.d.run}}</text></view>
+        <view wx:for="{{item.d.state}}" wx:for-item="s" wx:key="index" class="fact"><text class="k">状态</text><text>{{s}}</text></view>
+      </view>
+      <view wx:if="{{item.d.arch.length}}" class="sec-t">能组成的架构</view>
+      <view wx:for="{{item.d.arch}}" wx:for-item="a" wx:key="n" class="arch {{a.done ? 'ok' : ''}}">
+        <text class="arch-n">{{a.n}}</text><text class="arch-c">{{a.done ? '已生效' : a.have + '/' + a.all}}</text>
+        <view wx:if="{{!a.done}}" class="note">还差 {{a.miss}}</view>
+      </view>
+      <block wx:if="{{item.d.levels.length}}">
+        <view class="sec-t">三级升级<text class="note">　落在自己这格才能升</text></view>
+        <view wx:for="{{item.d.levels}}" wx:for-item="l" wx:key="l" class="lv {{l.cur ? 'cur' : ''}}">
+          <view class="lv-h"><text class="lv-k">{{l.l ? l.l + ' 级' : '买下'}}</text><text class="lv-n">{{l.n}}</text><text wx:if="{{l.cost}}" class="lv-c">{{l.cost}}</text></view>
+          <view wx:if="{{l.rent}}" class="note">过路费 {{l.rent}}　运行费 {{l.run}}/圈</view>
+          <view wx:if="{{l.eff}}">{{l.eff}}</view>
+          <view wx:if="{{l.d}}" class="note">{{l.d}}</view>
+        </view>
+      </block>
+      <view wx:if="{{item.d.is}}" class="sec-t">这个服务是什么</view>
+      <view wx:if="{{item.d.is}}">{{item.d.is}}</view>
+      <view wx:if="{{item.d.use}}" class="para"><text class="k">常用来</text>{{item.d.use}}</view>
+      <view wx:if="{{item.d.ha}}" class="para"><text class="k">高可用</text>{{item.d.ha.t}}：{{item.d.ha.d}}</view>
+    </block>
+  </view>
+</block>

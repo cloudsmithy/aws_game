@@ -5,10 +5,10 @@ import { BAL, IX, OWNABLE, SQ, effIn, haTag, isCorner, upCost } from '../rules/0
 import { langBtn } from './03b-lang-menu.js';
 import { COMBOS, cLink, comboOpen, roleOf, rsRate, slotOpen } from '../rules/04-roles-combos-cards.js';
 import { DLC, dlcOn } from '../rules/05-dlc.js';
-import { F, P, S, active, availCard, comboMiss, cur, effActive, hasCombo, ownedBy, wildOf, winParts } from '../engine/07-state.js';
+import { F, P, S, active, availCard, comboMiss, cur, effActive, hasCombo, logRow, ownedBy, wildOf, winParts } from '../engine/07-state.js';
 import { netWorth } from '../engine/08c-costs.js';
 import { sellZhe, trafficMul, zhe } from '../engine/09-rent.js';
-import { minPlace } from './10-modal.js';
+import { TALL_MQ, minPlace } from './10-modal.js';
 import { seesPrivate } from './11-cards-deeds.js';
 import { jailMax } from '../engine/13-move.js';
 import { aiName, refactorCost, rfJailTxt, rfJailed } from '../engine/17-health.js';
@@ -72,7 +72,7 @@ export function renderCenter() {
   else if (S.phase === 'post') main = _t(4040, "<button class=\"pri lg\" data-act=\"endTurn\">轮到下一位</button>");
   else main = _t(4041, "<button class=\"pri lg\" disabled>结算中…</button>");
   if (!over && isAI(S.cur)) main = `<button class="pri lg" disabled>${aiName(p)} ${aiPaused() ? _t(2725, "已暂停") : _t(4042, "在玩…")}</button>${MP.role === 'client' ? _tf(4043, "<button class=\"lg\" data-act=\"MP.aipause\" title=\"请房主那边的电脑停下 / 接着跑\">{$0}</button>", aiPaused() ? _t(2461, "继续") : _t(2733, "暂停")) : _tf(4044, "<button class=\"lg\" data-act=\"toggleAiPause\" title=\"暂停后电脑停在原地（弹窗也不会自动选），点继续接着跑\">{$0}</button>", AI_PAUSE ? _t(2461, "继续") : _t(2733, "暂停"))}`;
-  { const mb = $('#mbar'); if (mb) mb.innerHTML = $('#game') && !$('#game').hidden ? main : ''; minPlace(); }
+  { const mb = $('#mbar'); if (mb) mb.innerHTML = $('#game') && !$('#game').hidden ? main + (TALL_MQ.matches ? `<button class="lg mmore" data-act="tallMore" aria-expanded="${TALL_OPEN}">${moreLabel()}</button>` : '') : ''; minPlace(); }
   let more = '';
   if (!over && !isAI(S.cur)) {
     // 按钮能点就照常；不能点就灰掉，原因放在悬停提示里，点一下也会弹 toast
@@ -96,12 +96,20 @@ export function renderCenter() {
   if (rolling) lastAnimRoll = S.rollId;
   const status = over ? _t(4070, "游戏结束") : rfJailed(p) ? rfJailTxt() : p.jail !== null ? (p.jail ? _tf(5679, "在维护窗口里：停了 {$0}/{$1} 轮，再停一轮或付 ${$2} 出来", p.jail, jailMax(p), BAL.jailFee) : _tf(5680, "在维护窗口里：停{$0}轮，或付 ${$1} 出来", jailMax(p) > 1 ? ` ${jailMax(p)} ` : _t(2874, "一"), BAL.jailFee)) : S.phase === 'busy' ? _t(4073, "结算中…") : S.phase === 'post' ? _t(4074, "结算完了") : S.again ? _t(4075, "掷出对子，再掷一次") : isAI(S.cur) ? _t(4076, "掷骰子…") : MP.role === 'host' && MP.isRemote(S.cur) && !MP.seats[S.cur].online ? (MP.hostPlays(S.cur) ? _tf(4077, "{$0} 掉线了，由你替他操作", p.name) : _tf(4078, "{$0} 掉线了：你可以替他掷骰子、操作，弹窗里点「我来替他选」；或者等他连回来", p.name)) : MP.role === 'client' && S.cur !== MP.mySeat ? ((S.mpOff || []).includes(S.cur) ? _tf(4079, "{$0} 掉线了：等他连回来，或者房主替他操作", p.name) : _tf(4080, "等 {$0} 在自己的设备上操作…", p.name)) : _t(4081, "轮到你掷骰子");   // 远端看别人的回合和房主那边（afterRender）一个说法；热座的「你」是坐在屏幕前的人
   const meta = [_tf(4082, "第 {$0}{$1} 轮", S.round, S.cfg.roundLimit ? ' / ' + S.cfg.roundLimit : ''), diffN, winN, (S.cfg.dlc || []).length ? `<span class="dnl">${S.cfg.dlc.map((k, i) => `<span class="dn">${i ? '' : _t(4083, "DLC：")}${DLC[k].n}</span>`).join(_t(349, "、"))}</span>${S.cfg.dlc.length >= 6 ? _tf(4084, "<span class=\"dls\" role=\"button\" tabindex=\"0\" data-act=\"dlcToast\" data-arg=\"这局开了：\" data-act-keydown=\"clickOnKey\" title=\"{$0}\">{$1} 个 DLC</span>", S.cfg.dlc.map(k => DLC[k].n).join(_t(349, "、")), S.cfg.dlc.length) : ''}` : '', S.cfg.learn && !isStudy() ? _t(4085, "边玩边答题") : '', S.endAt ? _tf(4086, "剩余 <span id=\"timer\">{$0}</span>", fmtTime(timeLeft())) : '', F.balance() && S.round <= BAL.protect ? _tf(4087, "<span title=\"前 {$0} 轮每笔过路费最多 $50，格子上也按 $50 标；第 {$1} 轮起按原价收\">新账户保护期（过路费最多 $50）</span>", BAL.protect, BAL.protect + 1) : '', S.cfg.cardMul && S.cfg.cardMul !== 1 && S.cfg.cardMul !== '1' ? _tf(4089, "卡牌倍率 {$0}{$1}", fmtMul(cardMulBase() / cardGrowMul()), S.cfg.cardMul === 'rand' ? _t(4088, "（每轮随机）") : '') : '', cardGrowMul() > 1 ? _tf(4090, "<span title=\"卡牌上的收钱、罚款跟着流量涨\">卡牌金额 {$0}</span>", fmtMul(cardGrowMul())) : '', trafficMul() > 1 ? _tf(4091, "<span title=\"用户增长：每 {$0} 轮所有过路费再涨 {$1}%\">流量 ×{$2}</span>", BAL.growthEvery, Math.round(BAL.growth * 100), trafficMul()) : ''].filter(Boolean).map(x => `<span class="mi">${x}</span>`).join(' · ');
+  const title = `<div class="gtitle"><div><h1>${_t(4111, "<span class=\"gt-pre\">亚马逊云科技 User Group </span>云上大亨")}</h1><div class="sub">${meta}</div></div></div>`;
+  const help = `<div class="meta"><div class="tgrp" role="group" aria-label="${_t(4112, "帮助")}"><button class="sm" data-act="showManual">${_t(4113, "玩法")}</button><button class="sm" data-act="gallery">${_t(4114, "图鉴")}</button><button class="sm" data-act="playerGallery" title="${_t(4115, "玩家图鉴：所有角色卡的起始资金、能力、弱点、专属技能")}">${_t(4116, "角色")}</button><button class="sm" data-act="maybeTour" data-arg="true">${_t(4117, "新手引导")}</button><button class="sm keyshelp" data-act="keysHelp" title="${_t(4118, "键盘快捷键")}">${_t(4119, "快捷键")}</button><button class="sm" data-act="toggleSfx" title="${_t(4120, "掷骰子、抽卡、收钱的音效")}" aria-pressed="${SFX.on}">${_tf(4121, "音效：{$0}", SFX.on ? _t(4092, "开") : _t(4093, "关"))}</button>${langBtn('sm')}</div><details class="gmenu" ${GMENU.open ? 'open' : ''}><summary>${_t(4122, "对局")}</summary><div class="gm">${themeControl()}${MP.role === 'host' ? `<span data-mp-members>${MP.viewerUI()}</span>` : ''}<span class="gm-learn">${learnLinksHtml('sm lnk')}</span>${(q => q ? `<button class="sm" data-act="trapList" data-arg="${q.id}">${_tf(5743, "我埋的卡（{$0}）", trapsOf(q).length)}</button>` : '')(S.players.find(q => trapsOf(q).length && seesPrivate(q)))}<button class="sm" data-act="renameDialog" title="${_t(4123, "给自己（同一台电脑上谁都行）换个名字")}">${_t(4124, "改名字")}</button><button class="sm" data-act="toggleBoss" title="${_t(4125, "整页换成代码编辑器（云架构学习笔记）；再按一次 ` 键或者双击最上面的文件名回来")}">${_t(4126, "老板键（`）")}</button><button class="sm" data-act="toggleArchTip" aria-pressed="${!archTipOff()}" title="${_t(4127, "凑成有效架构时问要不要看讲解：自己凑成弹窗，别人凑成在右下角提示")}">${_tf(4128, "架构提示：{$0}", archTipOff() ? _t(4093, "关") : _t(4092, "开"))}</button>${MP.role === 'client' ? `<button class="sm off" aria-disabled="true" data-act="toast" data-arg="动画速度由房主设置" title="${_t(4097, "动画速度由房主设置，大家一起变")}">${_tf(4098, "动画速度：{$0}（房主设）", S.cfg.anim === 'fast' ? _t(4094, "快") : _t(4095, "标准"))}</button>${over ? '' : _t(4096, "<button class=\"sm\" data-act=\"MP.proposeEnd\" title=\"请房主现在按估值结算这一局\">提议现在结算</button>")}<button class="sm" data-act="MP.leave" title="${_t(4099, "离开这个房间：房主会把你的座位标成掉线，可以替你操作，你用同一个名字还能加回来")}">${_t(4100, "离开房间")}</button>` : _tf(4102, "<button class=\"sm\" data-act=\"toggleAnim\" aria-pressed=\"{$0}\" title=\"骰子、走棋、飞行都更快，画面不变；联机时房主改，大家一起变\">动画速度：{$1}</button>{$2}", S.cfg.anim === 'fast', S.cfg.anim === 'fast' ? _t(4094, "快") : _t(4095, "标准"), MP.role === 'host' && !over && Object.keys(MP.seats).length ? _t(4101, "<button class=\"sm\" data-act=\"MP.kickDialog\" title=\"把联机玩家移出房间，他的座位交给电脑接着打\">移出玩家</button>") : '')}<button class="sm" data-act="quitGame" title="${SAVE_FAIL ? _t(4103, "浏览器存储写不进去，这局没存上，退出就回不到现在这一步") : _t(4104, "对局自动保存，回开局页点「继续上一局」能接着玩")}">${_t(4129, "退出到开局页")}</button><button class="sm" data-act="confirmNew">${_t(4130, "新游戏")}</button>${over || MP.role === 'client' ? '' : idle ? _t(4105, "<button class=\"sm\" data-act=\"endNow\" title=\"时间到了、不想打了：现在按估值排名结束这一局\">现在结算</button>") : _t(4106, "<button class=\"sm off\" aria-disabled=\"true\" data-act=\"toast\" data-arg=\"结算中，等这一步做完再结算\">现在结算</button>")}${bk}</div></details></div>`;
+  const turns = `${over ? '' : `<div class="turnbar${S.players.length > 4 ? ' crowd' : ''}">${S.players.map(q => _tf(4110, "<span class=\"tb {$0} {$1} {$2}\" title=\"{$3}：现金 ${$4}，总资产 ${$5}\" data-act=\"jumpPl\" data-arg=\"{$6}\">{$7}<b>{$8}</b><span class=\"tbm\"><i>${$9}</i><small class=\"tba\" title=\"总资产：现金 − 欠款 + 服务买价 + 升级和容量的投入\">资产 ${$10}</small></span>{$11}</span>", q.id === S.cur && !over ? 'cur' : '', q.alive ? '' : 'dead', GAIN[q.id] > Date.now() ? 'gain' : '', q.name, q.cash, netWorth(q), q.id, PAWN(q.color), q.name, q.cash, netWorth(q), q.jail !== null ? _t(4107, "<em>维护窗口</em>") : q.skip ? _t(4108, "<em>停一轮</em>") : !q.alive ? _t(4109, "<em>已出局</em>") : '')).join('<span class="tbar">→</span>')}</div>`}`;
+  const stage = `${over ? finHtml(S.winner != null ? P(S.winner) : null) : `<div class="dice ${rolling && !FX.diceOn ? 'rolling' : ''} ${d[0] ? '' : 'idle'} ${FX.diceOn ? 'hid3d' : ''}">${dieHtml(d[0] || 5)}${dieHtml(d[1] || 6)}</div>
+        <div class="who">${PAWN(p.color)}<b>${p.name}</b><span class="cash">$${p.cash}</span></div>
+        <div class="st">${status}</div>`}
+        ${over ? '' : hereHtml(p)}`;
+  if (TALL_MQ.matches) return tallCenter({ over, p, title, help, turns, stage, main, more });
   $('#center').innerHTML = `
     <div class="c-head">
-      <div class="gtitle"><div><h1>${_t(4111, "<span class=\"gt-pre\">亚马逊云科技 User Group </span>云上大亨")}</h1><div class="sub">${meta}</div></div></div>
-      <div class="meta"><div class="tgrp" role="group" aria-label="${_t(4112, "帮助")}"><button class="sm" data-act="showManual">${_t(4113, "玩法")}</button><button class="sm" data-act="gallery">${_t(4114, "图鉴")}</button><button class="sm" data-act="playerGallery" title="${_t(4115, "玩家图鉴：所有角色卡的起始资金、能力、弱点、专属技能")}">${_t(4116, "角色")}</button><button class="sm" data-act="maybeTour" data-arg="true">${_t(4117, "新手引导")}</button><button class="sm keyshelp" data-act="keysHelp" title="${_t(4118, "键盘快捷键")}">${_t(4119, "快捷键")}</button><button class="sm" data-act="toggleSfx" title="${_t(4120, "掷骰子、抽卡、收钱的音效")}" aria-pressed="${SFX.on}">${_tf(4121, "音效：{$0}", SFX.on ? _t(4092, "开") : _t(4093, "关"))}</button>${langBtn('sm')}</div><details class="gmenu" ${GMENU.open ? 'open' : ''}><summary>${_t(4122, "对局")}</summary><div class="gm">${themeControl()}${MP.role === 'host' ? `<span data-mp-members>${MP.viewerUI()}</span>` : ''}<span class="gm-learn">${learnLinksHtml('sm lnk')}</span>${(q => q ? `<button class="sm" data-act="trapList" data-arg="${q.id}">${_tf(5743, "我埋的卡（{$0}）", trapsOf(q).length)}</button>` : '')(S.players.find(q => trapsOf(q).length && seesPrivate(q)))}<button class="sm" data-act="renameDialog" title="${_t(4123, "给自己（同一台电脑上谁都行）换个名字")}">${_t(4124, "改名字")}</button><button class="sm" data-act="toggleBoss" title="${_t(4125, "整页换成代码编辑器（云架构学习笔记）；再按一次 ` 键或者双击最上面的文件名回来")}">${_t(4126, "老板键（`）")}</button><button class="sm" data-act="toggleArchTip" aria-pressed="${!archTipOff()}" title="${_t(4127, "凑成有效架构时问要不要看讲解：自己凑成弹窗，别人凑成在右下角提示")}">${_tf(4128, "架构提示：{$0}", archTipOff() ? _t(4093, "关") : _t(4092, "开"))}</button>${MP.role === 'client' ? `<button class="sm off" aria-disabled="true" data-act="toast" data-arg="动画速度由房主设置" title="${_t(4097, "动画速度由房主设置，大家一起变")}">${_tf(4098, "动画速度：{$0}（房主设）", S.cfg.anim === 'fast' ? _t(4094, "快") : _t(4095, "标准"))}</button>${over ? '' : _t(4096, "<button class=\"sm\" data-act=\"MP.proposeEnd\" title=\"请房主现在按估值结算这一局\">提议现在结算</button>")}<button class="sm" data-act="MP.leave" title="${_t(4099, "离开这个房间：房主会把你的座位标成掉线，可以替你操作，你用同一个名字还能加回来")}">${_t(4100, "离开房间")}</button>` : _tf(4102, "<button class=\"sm\" data-act=\"toggleAnim\" aria-pressed=\"{$0}\" title=\"骰子、走棋、飞行都更快，画面不变；联机时房主改，大家一起变\">动画速度：{$1}</button>{$2}", S.cfg.anim === 'fast', S.cfg.anim === 'fast' ? _t(4094, "快") : _t(4095, "标准"), MP.role === 'host' && !over && Object.keys(MP.seats).length ? _t(4101, "<button class=\"sm\" data-act=\"MP.kickDialog\" title=\"把联机玩家移出房间，他的座位交给电脑接着打\">移出玩家</button>") : '')}<button class="sm" data-act="quitGame" title="${SAVE_FAIL ? _t(4103, "浏览器存储写不进去，这局没存上，退出就回不到现在这一步") : _t(4104, "对局自动保存，回开局页点「继续上一局」能接着玩")}">${_t(4129, "退出到开局页")}</button><button class="sm" data-act="confirmNew">${_t(4130, "新游戏")}</button>${over || MP.role === 'client' ? '' : idle ? _t(4105, "<button class=\"sm\" data-act=\"endNow\" title=\"时间到了、不想打了：现在按估值排名结束这一局\">现在结算</button>") : _t(4106, "<button class=\"sm off\" aria-disabled=\"true\" data-act=\"toast\" data-arg=\"结算中，等这一步做完再结算\">现在结算</button>")}${bk}</div></details></div>
+      ${title}
+      ${help}
     </div>
-    ${over ? '' : `<div class="turnbar${S.players.length > 4 ? ' crowd' : ''}">${S.players.map(q => _tf(4110, "<span class=\"tb {$0} {$1} {$2}\" title=\"{$3}：现金 ${$4}，总资产 ${$5}\" data-act=\"jumpPl\" data-arg=\"{$6}\">{$7}<b>{$8}</b><span class=\"tbm\"><i>${$9}</i><small class=\"tba\" title=\"总资产：现金 − 欠款 + 服务买价 + 升级和容量的投入\">资产 ${$10}</small></span>{$11}</span>", q.id === S.cur && !over ? 'cur' : '', q.alive ? '' : 'dead', GAIN[q.id] > Date.now() ? 'gain' : '', q.name, q.cash, netWorth(q), q.id, PAWN(q.color), q.name, q.cash, netWorth(q), q.jail !== null ? _t(4107, "<em>维护窗口</em>") : q.skip ? _t(4108, "<em>停一轮</em>") : !q.alive ? _t(4109, "<em>已出局</em>") : '')).join('<span class="tbar">→</span>')}</div>`}
+    ${turns}
     <div class="cmain">
       <div class="cleft">
         <div class="stack inc" title="${_t(4131, "Health 事件牌堆")}">${_tf(4132, "{$0}<b>Health 事件</b><span>还剩 {$1} 张</span>", awsImg('health'), S.inc.length)}</div>
@@ -110,10 +118,7 @@ export function renderCenter() {
         ${lastCardHtml()}
       </div>
       <div class="stage">
-        ${over ? finHtml(S.winner != null ? P(S.winner) : null) : `<div class="dice ${rolling && !FX.diceOn ? 'rolling' : ''} ${d[0] ? '' : 'idle'} ${FX.diceOn ? 'hid3d' : ''}">${dieHtml(d[0] || 5)}${dieHtml(d[1] || 6)}</div>
-        <div class="who">${PAWN(p.color)}<b>${p.name}</b><span class="cash">$${p.cash}</span></div>
-        <div class="st">${status}</div>`}
-        ${over ? '' : hereHtml(p)}
+        ${stage}
         <div class="row">${main}</div>
         ${more ? `<div class="row more">${more}</div>` : ''}
       </div>
@@ -137,6 +142,45 @@ function roleIn(c, i) {
   return '';
 }
 export const roleAttr = (c, i) => { const r = roleIn(c, i); return r ? ` data-role="${esc(SQ[i].n + _t(2670, "：") + r)}"` : ''; };
+// 竖屏手机：棋盘中间放这一回合要看的（轮次、骰子、停在哪、牌堆、最新一条动态），操作、待办和帮助收进「更多」面板
+let TALL_OPEN = false, TALL_HELP = false;
+export function tallHelp(el) { if (el.open === TALL_HELP) return; TALL_HELP = el.open; if (TALL_HELP) el.scrollIntoView({ block: 'end' }); }   // 重画时带着 open 插进来也会触发 toggle，状态没变就不滚
+const moreLabel = () => TALL_OPEN ? _t(4286, "收起") : _t(5784, "更多");
+export function tallMore(on = !TALL_OPEN) {
+  TALL_OPEN = on && !!S && !$('#game').hidden;
+  if (!TALL_OPEN) { TALL_HELP = false; const h = $('#center .mhelp'); if (h) h.open = false; }
+  $('#center')?.classList.toggle('mopen', TALL_OPEN);
+  const b = $('#mbar .mmore'); if (b) { b.setAttribute('aria-expanded', TALL_OPEN); b.textContent = moreLabel(); }
+  if (TALL_OPEN) { const s = $('#center .msheet'); s.scrollTop = 0; s.focus({ preventScroll: true }); }
+}
+function tallCenter({ over, p, title, help, turns, stage, main, more }) {
+  const c = $('#center'), sc = $('#center .msheet')?.scrollTop || 0;
+  c.innerHTML = `${turns}
+    <div class="cmain"><div class="c-head">${title}</div>
+      <div class="stage">${stage}<div class="row">${main}</div></div>
+      <div class="pchips"><span>${awsImg('health')}Health <b>${S.inc.length}</b></span><span>${awsImg('reinvent')}re:Invent <b>${S.rei.length}</b></span><span>${awsImg('savingsplans')}${_t(3238, "奖池")} <b>$${S.pot}</b></span></div>
+      ${S.log.length ? `<div class="plog log">${logRow(S.log[0], 0)}</div>` : ''}
+    </div>
+    <div class="msbg" data-act="tallMore"></div>
+    <div class="msheet" role="dialog" tabindex="-1" aria-label="${_t(5785, "更多操作")}">
+      ${more ? `<div class="row more">${more}</div>` : ''}
+      <div class="cright">${playerBrief(p)}</div>
+      ${over ? '' : lastCardHtml()}
+      <details class="mhelp" data-act-toggle="tallHelp"${TALL_HELP ? ' open' : ''}><summary>${_t(5795, "帮助和设置")}</summary><div class="c-head">${help}</div></details>
+    </div>`;
+  c.classList.toggle('mopen', TALL_OPEN);
+  if (TALL_OPEN) $('#center .msheet').scrollTop = sc;
+}
+// 面板里点了操作就收起，让出位置给弹窗；开关类（音效、架构提示、动画速度）和灰按钮的说明留着。底栏的主按钮也一样
+const TALL_KEEP = /^(tallMore|toggleSfx|toggleArchTip|toast|langMenu|toggleAnim)$/;
+// 挂在 window 的捕获阶段：动作会先把按钮重画掉，联机远端还会拦下点击，等冒泡上来就认不出是面板里的按钮了
+addEventListener('click', e => {
+  const b = TALL_OPEN && e.target.closest && e.target.closest('#center .msheet button[data-act], #mbar button');
+  if (b && !TALL_KEEP.test(b.dataset.act || '')) tallMore(false);
+  const td = TALL_OPEN && e.target.closest && e.target.closest('#center .msheet .todo>span:first-child'); if (td) td.classList.toggle('full');   // 待办只显示两行，点一下看全文
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && TALL_OPEN && $('#modal').hidden) { tallMore(false); $('#mbar .mmore')?.focus(); } });
+export const tallFlip = () => { TALL_OPEN = false; if (S && S.players && !$('#game').hidden) renderCenter(); };
 export function archMini(c, p) {
   const w = p ? wildOf(p, c.id) : null, lack = p ? comboMiss(p, c) : [], fill = w != null && lack.length === 1 ? lack[0] : null, fillN = fill == null ? '' : slotOpen(fill).map(i => SQ[i].n).join(_t(1815, " 或 "));
   const node = i => `<span class="an ${p && active(p, i) ? 'have' : 'miss'}"${roleAttr(c, i)}>${awsImg(SQ[i].icon)}<em>${SQ[i].n}</em></span>`;

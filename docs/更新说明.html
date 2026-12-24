@@ -49,7 +49,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:24px}
   <h1>亚马逊云科技 User Group 云上大亨 · 这一轮改了什么</h1>
   <p>从「破产逻辑是不是有问题」开始，一路改到新角色、两个新开关、地狱模式和全套文档。每条改动后面写了为什么改；平衡数字都是用电脑玩家对打模拟出来的。</p>
   <nav>
-    <a href="#bug">Bug 修复</a><a href="#rule">规则改动</a><a href="#role">角色与技能</a><a href="#speed">高速部署</a><a href="#reseller">代理商模式</a><a href="#hell">地狱模式</a><a href="#ui">界面</a><a href="#doc">文档</a><a href="#sim">模拟数据</a><a href="#r2">第二轮</a><a href="#r3">第三轮</a><a href="#r4">第四轮</a><a href="#r5">第五轮</a><a href="#r6">第六轮</a><a href="#r7">第七轮</a><a href="#r8">第八轮</a><a href="#r9">第九轮</a><a href="#r10">第十轮</a><a href="#r11">第十一轮</a><a href="#r12">第十二轮</a><a href="#r13">第十三轮</a><a href="#r14">第十四轮</a><a href="#r15">第十五轮</a><a href="#r16">第十六轮</a><a href="#r17">第十七轮</a><a href="#r18">第十八轮</a><a href="#r19">第十九轮</a><a href="#r20">第二十轮</a><a href="#r21">第二十一轮</a><a href="#r22">第二十二轮</a><a href="#r23">第二十三轮</a><a href="#r24">第二十四轮</a><a href="#todo">待定</a>
+    <a href="#bug">Bug 修复</a><a href="#rule">规则改动</a><a href="#role">角色与技能</a><a href="#speed">高速部署</a><a href="#reseller">代理商模式</a><a href="#hell">地狱模式</a><a href="#ui">界面</a><a href="#doc">文档</a><a href="#sim">模拟数据</a><a href="#r2">第二轮</a><a href="#r3">第三轮</a><a href="#r4">第四轮</a><a href="#r5">第五轮</a><a href="#r6">第六轮</a><a href="#r7">第七轮</a><a href="#r8">第八轮</a><a href="#r9">第九轮</a><a href="#r10">第十轮</a><a href="#r11">第十一轮</a><a href="#r12">第十二轮</a><a href="#r13">第十三轮</a><a href="#r14">第十四轮</a><a href="#r15">第十五轮</a><a href="#r16">第十六轮</a><a href="#r17">第十七轮</a><a href="#r18">第十八轮</a><a href="#r19">第十九轮</a><a href="#r20">第二十轮</a><a href="#r21">第二十一轮</a><a href="#r22">第二十二轮</a><a href="#r23">第二十三轮</a><a href="#r24">第二十四轮</a><a href="#r25">第二十五轮</a><a href="#todo">待定</a>
   </nav>
 </header>
 
@@ -965,8 +965,22 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:24px}
   </ul>
 </section>
 
+<section id="r25">
+  <h2><i>33</i>第二十五轮（12-23）：电脑更主动、不用对着电脑讲、开局页和交易窗重做</h2>
+  <ul>
+    <li><span class="tag chg">改</span>电脑更主动：差一块就凑成架构时会出价向别人买，会出题考人；钱宽裕时会花钱抽 re:Invent 卡、在对手前面埋 Health 卡。向真人提的交易可以拒绝，2 轮内不再问同一个人。</li>
+    <li><span class="tag chg">改</span>不用再对着电脑讲：安全审计、凌晨 3 点告警、技术分享会、Office Hours、白板画架构、Keynote，讲的人或听的人只剩电脑时改成从题库出题，由游戏判对错。踩坑大会由电脑讲出具体的坑；背锅没有别的真人能投票时掷骰子。都是真人时照旧。</li>
+    <li><span class="tag ui">界面</span>开局页重做：难度改成一排棋盘格，下面写清这个模式怎么玩、有哪些功能、缺的功能勾哪个 DLC 能加上；去掉步骤编号和装饰背景，DLC 区可以收起。</li>
+    <li><span class="tag ui">界面</span>交易窗分成左右两栏，下面实时写清双方各交出什么；手机上的回合按钮和工具栏排整齐。</li>
+    <li><span class="tag ui">界面</span>买服务的窗口先列过路费、运行费和关联架构，介绍放后面；资产管理去掉每行重复的提示，手机上改成一块服务一张卡。</li>
+    <li><span class="tag ui">界面</span>手机竖屏重排：棋盘改成竖的、占满屏宽，格子放大近一半，格子上写买价和过路费（特别矮的屏幕除外）；对局一屏放下，资产管理、交易和待办收进底栏的「更多」，帮助和设置在里面折成一行；点顶上的玩家，他的信息从底部升起来；弹窗贴着屏幕底部、按钮放大；开局页先出表单，关于和免责声明放到最后。</li>
+    <li><span class="tag ui">界面</span>主页收短：DLC 默认收起，选过才展开；「UG 活动局」挪到表单末尾；宽屏上封面和表单靠拢居中，平板先出表单、免责声明放最后。胜利条件改成三格，轮数和分钟数带加减按钮，改了数字就自动勾上。</li>
+    <li><span class="tag doc">文档</span>规则书、玩法手册、README 里的「第几步」改成开局页上的栏目名。</li>
+  </ul>
+</section>
+
 <section id="todo">
-  <h2><i>33</i>待定 / 已知问题</h2>
+  <h2><i>34</i>待定 / 已知问题</h2>
   <ul>
     <li>代理商在完整局（不限轮数约 16%）和地狱模式 15 轮（约 14%）偏弱，公平是 25%；各模式的数字见规则书第 32 节。</li>
     <li>模拟里的电脑不会刻意凑六大支柱，所以 Well-Architected 的达成率只能当下限看。</li>
@@ -974,7 +988,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;margin-top:24px}
   <div class="note">改动前的网页备份在上一级目录：<code>index.before-speed.html</code>（加高速部署前）、<code>index.before-roles.html</code>（加角色和代理商前）。</div>
 </section>
 
-<footer>亚马逊云科技 User Group 云上大亨 · 官网：<a href="https://aws-game.usergroup.cn/">aws-game.usergroup.cn</a> · 作者：亚马逊云科技 User Group · 问题和建议：<a href="https://github.com/cloudsmithy/aws_game/issues">提 issue</a> · 2026-11-22</footer>
+<footer>亚马逊云科技 User Group 云上大亨 · 官网：<a href="https://aws-game.usergroup.cn/">aws-game.usergroup.cn</a> · 作者：亚马逊云科技 User Group · 问题和建议：<a href="https://github.com/cloudsmithy/aws_game/issues">提 issue</a> · 2026-12-23</footer>
 </div>
 </body>
 </html>

@@ -8,7 +8,7 @@ import { F, P, S, active, comboMiss, cur, debtOf, downLeft, hasCombo, lapFx, log
 import { cardAmt } from '../engine/08-money.js';
 import { commitsOf, netWorth, opCost, runCost, valBreak, valTip, valuation } from '../engine/08c-costs.js';
 import { canOnline, capInfo, chainTxt, downWhy, offRounds, spotMine, turnKey, upgradeInfo } from '../engine/09-rent.js';
-import { mainBtn, sameEl, viewOpen } from './10-modal.js';
+import { TALL_MQ, mainBtn, sameEl, viewOpen } from './10-modal.js';
 import { seesPrivate } from './11-cards-deeds.js';
 import { capUpTxt, lvUpTxt } from '../engine/11b-rent-info.js';
 import { jailMax, mspFee } from '../engine/13-move.js';
@@ -159,9 +159,30 @@ export function playerBrief(p) {
 export const PL_OPEN = new Set(), PL_ROLE = new Set();
 export function togglePl(id) { PL_OPEN.has(id) ? PL_OPEN.delete(id) : PL_OPEN.add(id); renderSide(); }
 export function toggleRole(id) { PL_ROLE.has(id) ? PL_ROLE.delete(id) : PL_ROLE.add(id); renderSide(); }
+// 竖屏手机：点回合条上的玩家，他的卡从底部升起来（PL_SHEET：谁的，只在本机），不用离开棋盘
+let PL_SHEET = null;
+export function closePl() { if (PL_SHEET === null) return; PL_SHEET = null; if (S && S.players && $('#side')) renderSide(); }
+function sideSheet(side) {
+  if (PL_SHEET !== null && (!TALL_MQ.matches || !S.players[PL_SHEET])) PL_SHEET = null;
+  const on = PL_SHEET !== null;
+  side.classList.toggle('popen', on);
+  if (!on) { ['role', 'tabindex', 'aria-label'].forEach(a => side.removeAttribute(a)); return; }
+  side.setAttribute('role', 'dialog'); side.tabIndex = -1; side.setAttribute('aria-label', S.players[PL_SHEET].name);
+  side.querySelectorAll('.pl')[PL_SHEET].classList.add('pon');
+  side.insertAdjacentHTML('afterbegin', `<div class="pshead"><b>${_t(5796, "玩家信息")}</b><button type="button" class="sm" data-act="closePl">${_t(2610, "关闭")}</button></div>`);
+}
+// 点外面只收起，不会顺手点到棋盘；点别的玩家就换成他的，底栏照常用。卡里看说明、展开角色说明留着，其余操作（明细、服务、改名）收起让位
+addEventListener('click', e => {
+  if (PL_SHEET === null || !e.target.closest || !$('#modal').hidden || viewOpen() || e.target.closest('#center .turnbar .tb,#sqpop,#toast')) return;
+  if (e.target.closest('#side')) { const b = e.target.closest('[data-act]'); if (b && !/^(toggleRole|toast|closePl)$/.test(b.dataset.act)) setTimeout(closePl); return; }   // 等动作做完再收：先收会把按钮重画掉
+  if (!e.target.closest('#mbar')) { e.stopPropagation(); e.preventDefault(); }
+  closePl();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && PL_SHEET !== null && $('#modal').hidden) closePl(); });
 // 回合条上点某位玩家：展开他的卡、滚到眼前。桌面只滚右边的玩家列表；平板、手机侧栏排在页面最下面，滚整页
 export function jumpPl(id) {
   if (!S || !S.players[id]) return;
+  if (TALL_MQ.matches) { PL_SHEET = PL_SHEET === id ? null : id; renderSide(); if (PL_SHEET !== null) { const s = $('#side'); s.scrollTop = 0; s.focus({ preventScroll: true }); } return; }
   if (S.players.length >= 3 && !PL_OPEN.has(id)) { PL_OPEN.add(id); renderSide(); }
   const el = document.querySelectorAll('#side .pl')[id], pl = el && el.closest('.plist'); if (!el) return;
   if (pl && pl.scrollHeight > pl.clientHeight + 1 && getComputedStyle(pl).overflowY === 'auto') pl.scrollTop += el.getBoundingClientRect().top - pl.getBoundingClientRect().top - 6;
@@ -238,7 +259,7 @@ const zheTxt = r => r >= 1 ? _t(1512, "原价") : LANG === 'en' ? `${100 - Math.
 const cmTxt = cm => cm.map(c => c.type === 'sp' ? _tf(4276, "Savings Plans 每圈承诺 ${$0}（还剩 {$1} 圈）", c.amt, c.laps) : _tf(4277, "{$0} RI 免 ${$1} 运行费（还剩 {$2} 圈）", SQ[c.svc].n, c.amt, c.laps)).join(_t(349, "、"));
 function plCard(p, mine, offSeats) {
   const r = roleOf(p), isCur = p.id === S.cur && S.phase !== 'over', dead = !p.alive;
-  const fold = S.players.length >= 3, mini = fold && !PL_OPEN.has(p.id);
+  const fold = S.players.length >= 3 && PL_SHEET !== p.id, mini = fold && !PL_OPEN.has(p.id);
   // 状态行的一项：带说明的加 tabindex（键盘停上来时用 #archtip 念出说明，data-fk 让重画后焦点回到同一项）、触屏点一下 toast；分隔点挂在前一项末尾，不会单独折到下一行行首
   const ri = (h, title = '', cls = '', k = '') => `<span class="ri ${cls}${title ? ' tipx' : ''}"${title ? ` tabindex="0" title="${title}"${k ? ` data-fk="r${p.id}-${k}"` : ''}` : ''}>${h}</span>`;
   const lb = t => `<span class="lb">${t}</span>`;
@@ -368,6 +389,7 @@ function renderSide(keep = sideScroll()) {
   const mine = MP.role === 'client' ? MP.mySeat : loc.length === 1 ? loc[0].id : null;
   const a = keep.anchor, n0 = SIDE_LOG0 === undefined ? -1 : S.log.indexOf(SIDE_LOG0);
   side.innerHTML = '<div class="plist">' + S.players.map(p => plCard(p, mine, S.mpOff)).join('') + _tf(4367, "</div><div class=\"grp logpanel\"><div class=\"gt t\">动态</div><div class=\"gb\"><div class=\"log\">{$0}</div></div></div>", S.log.slice(0, 80).map(logRow).join(''));
+  sideSheet(side);
   SIDE_LOG0 = S.log[0];
   // 新建的列表本来就在最上面，0 不用写回：写一次就要排一次版。往下翻着旧日志时，新插进来几行就多往下滚几行的高度
   SIDE_SCR.forEach((q, k) => {
